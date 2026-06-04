@@ -1,85 +1,116 @@
 <script setup lang="ts">
 import { OrbitControls } from '@tresjs/cientos'
 import { TresCanvas } from '@tresjs/core'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useAppLoading } from './composables/useAppLoading'
-import { usePrimitiveDimensions } from './composables/usePrimitiveDimensions'
+import { useCanopyConfig } from './composables/useCanopyConfig'
+import { useIntroShowcase } from './composables/useIntroShowcase'
 import {
-  CAMERA_POSITION,
-  DEFAULT_ORBIT_AZIMUTH,
-  ORBIT_MAX_DISTANCE,
-  ORBIT_MIN_DISTANCE,
+  INTRO_ORBIT_DISTANCE,
   ORBIT_POLAR_ANGLE,
   ORBIT_TARGET,
 } from './constants/camera'
-import type { SceneElement, SceneElementClickPayload } from './types/scene-element'
+import type { AppMode, FoundationTab } from './constants/modes'
+import { MODE_CAMERA } from './constants/modes'
+import {
+  applyQuizOption,
+  getQuizSelectionId,
+  ONBOARDING_QUIZ_STEPS,
+  QUIZ_IMAGE_URLS,
+  resolveQuizStepCamera,
+  type QuizStepOption,
+} from './constants/onboardingQuiz'
+import {
+  animateOrbitView,
+  attachOrbitAnimationCancel,
+  tickOrbitAnimation,
+} from './utils/animateOrbitCamera'
 
-type ToolbarPanel = 'params' | 'base' | 'timber' | 'options' | 'info'
+type AppPhase = 'intro' | 'quiz' | 'editing'
 
-const { dimensions, baseType, crossSection, location, isNight, timberColor } = usePrimitiveDimensions()
+const { config, dimensions, baseType, crossSection, constructionType, isNight, timberColor, garlandLayout, furnitureLayout } = useCanopyConfig()
 const { percent, isLoading, registerTasks, completeTasks } = useAppLoading()
 
-const pageBackgroundColor = computed(() => (isNight.value ? '#191C1F' : '#E3F1FA'))
-const hasStarted = ref(false)
-const isStartScreenVisible = computed(() => !isLoading.value && !hasStarted.value)
+const appPhase = ref<AppPhase>('intro')
+const quizStepIndex = ref(0)
+const isEditing = computed(() => appPhase.value === 'editing')
+const isIntroVisible = computed(() => !isLoading.value && appPhase.value === 'intro')
+const isQuizVisible = computed(() => !isLoading.value && appPhase.value === 'quiz')
+/** Верхняя панель (день/ночь, цена) — в квизе и редакторе. */
+const showTopBar = computed(() => isQuizVisible.value || isEditing.value)
+const { currentVariant: currentIntroVariant } = useIntroShowcase(config, () => isIntroVisible.value)
+const isAutoRotating = computed(() => isIntroVisible.value)
+const sceneMode = computed<AppMode>(() => {
+  if (!isEditing.value)
+    return 'overview'
+  return activeMode.value === 'lighting' || activeMode.value === 'furniture'
+    ? 'overview'
+    : activeMode.value
+})
+const currentQuizStep = computed(() => ONBOARDING_QUIZ_STEPS[quizStepIndex.value])
+const currentQuizSelectionId = computed(() => {
+  const step = currentQuizStep.value
+  return step ? getQuizSelectionId(step, config) : null
+})
+const activeMode = ref<AppMode>('overview')
+const activeTab = ref<FoundationTab>('dimensions')
+const showInfoModal = ref(false)
 
-const orbitRef = ref<{ instance?: any } | null>(null)
-const pendingOrbitResetFrames = ref(0)
+const activeOrbitCamera = computed(() =>
+  isEditing.value ? MODE_CAMERA[activeMode.value] : MODE_CAMERA.overview,
+)
+const orbitInteractive = computed(() =>
+  showTopBar.value && activeOrbitCamera.value.enableRotate,
+)
+const orbitZoomEnabled = computed(() =>
+  showTopBar.value && activeOrbitCamera.value.enableZoom,
+)
 
-interface ElementMenuState {
-  element: SceneElement
-  x: number
-  y: number
-}
+const orbitDistanceLimits = computed(() => {
+  if (isIntroVisible.value) {
+    return {
+      min: INTRO_ORBIT_DISTANCE,
+      max: INTRO_ORBIT_DISTANCE,
+    }
+  }
 
-const elementMenu = ref<ElementMenuState | null>(null)
-const activePanel = ref<ToolbarPanel | null>(null)
-const panelRef = ref<HTMLElement>()
-const toolbarRef = ref<HTMLElement>()
+  return {
+    min: activeOrbitCamera.value.minDistance,
+    max: activeOrbitCamera.value.maxDistance,
+  }
+})
+
+const modeToolbarRef = ref<HTMLElement>()
 const topbarRef = ref<HTMLElement>()
 
-function openElementMenu(payload: SceneElementClickPayload) {
-  if (!hasStarted.value)
+const orbitRef = ref<{ instance?: any } | null>(null)
+
+function toggleInfoModal() {
+  if (!showTopBar.value)
     return
-  elementMenu.value = {
-    element: payload.element,
-    x: payload.clientX,
-    y: payload.clientY,
-  }
+  showInfoModal.value = !showInfoModal.value
 }
 
-function closeElementMenu() {
-  elementMenu.value = null
-}
-
-function togglePanel(panel: ToolbarPanel) {
-  if (!hasStarted.value)
-    return
-  activePanel.value = activePanel.value === panel ? null : panel
-}
-
-function closePanel() {
-  activePanel.value = null
+function closeInfoModal() {
+  showInfoModal.value = false
 }
 
 function onDocumentMouseDown(event: MouseEvent) {
-  if (activePanel.value === null)
+  if (!showInfoModal.value)
     return
   const target = event.target as Node | null
   if (!target)
     return
-  if (panelRef.value?.contains(target))
-    return
-  if (toolbarRef.value?.contains(target))
+  if (modeToolbarRef.value?.contains(target))
     return
   if (topbarRef.value?.contains(target))
     return
-  closePanel()
+  closeInfoModal()
 }
 
 function onKeyDown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && activePanel.value !== null)
-    closePanel()
+  if (event.key === 'Escape' && showInfoModal.value)
+    closeInfoModal()
 }
 
 onMounted(() => {
@@ -116,6 +147,13 @@ function preloadImages(urls: string[]) {
 
 function onCanvasReady() {
   completeTasks(1)
+  nextTick(() => {
+    const controls = getOrbitControls()
+    if (controls)
+      attachOrbitAnimationCancel(controls)
+    if (isIntroVisible.value)
+      applyIntroCamera()
+  })
 }
 
 function getOrbitControls() {
@@ -126,66 +164,140 @@ function getOrbitControls() {
   return inst?.value ?? inst
 }
 
-function resetOrbitToDefault() {
+function applyOrbitView(options: {
+  target: [number, number, number]
+  position?: [number, number, number]
+  distance?: number
+  azimuth?: number
+  polar?: number
+  duration?: number
+}) {
   const controls = getOrbitControls()
   if (!controls)
     return false
 
-  controls.autoRotate = false
-  controls.target.set(...ORBIT_TARGET)
-
-  const camera = controls.object
-  if (camera?.position?.set)
-    camera.position.set(...CAMERA_POSITION)
-
-  // Sync internal spherical state to the default pose.
-  if (typeof controls.setAzimuthalAngle === 'function')
-    controls.setAzimuthalAngle(DEFAULT_ORBIT_AZIMUTH)
-  else if (typeof controls.update === 'function')
-    controls.update()
-
-  if (typeof controls.setPolarAngle === 'function')
-    controls.setPolarAngle(ORBIT_POLAR_ANGLE)
-  else if (typeof controls.update === 'function')
-    controls.update()
-
-  if (typeof controls.saveState === 'function')
-    controls.saveState()
-
-  return true
+  return animateOrbitView(controls, options)
 }
 
-function startExperience() {
-  hasStarted.value = true
-  pendingOrbitResetFrames.value = 5
-  nextTick(() => {
-    resetOrbitToDefault()
-    requestAnimationFrame(() => resetOrbitToDefault())
+function applyModeCamera(mode: AppMode) {
+  const settings = MODE_CAMERA[mode]
+  return applyOrbitView({
+    target: [...settings.target],
+    position: [...settings.position],
+    azimuth: settings.azimuth,
+    polar: settings.polar,
   })
 }
+
+function applyQuizCamera(stepIndex: number) {
+  const { target, distance } = resolveQuizStepCamera(stepIndex, config)
+  applyOrbitView({ target, distance })
+}
+
+function applyIntroCamera() {
+  applyOrbitView({
+    target: [...ORBIT_TARGET],
+    distance: INTRO_ORBIT_DISTANCE,
+    duration: 0,
+  })
+}
+
+function stopAutoRotate() {
+  const controls = getOrbitControls()
+  if (controls)
+    controls.autoRotate = false
+}
+
+function enterEditor(options: { preserveDayNight?: boolean } = {}) {
+  appPhase.value = 'editing'
+  activeMode.value = 'overview'
+  nextTick(() => {
+    if (!options.preserveDayNight)
+      isNight.value = false
+    stopAutoRotate()
+    applyModeCamera('overview')
+  })
+}
+
+function beginQuiz() {
+  appPhase.value = 'quiz'
+  quizStepIndex.value = 0
+  preloadImages(QUIZ_IMAGE_URLS)
+  nextTick(() => {
+    isNight.value = false
+    stopAutoRotate()
+    applyQuizCamera(0)
+  })
+}
+
+function onQuizSelect(option: QuizStepOption) {
+  const step = currentQuizStep.value
+  if (!step)
+    return
+  applyQuizOption(config, step, option)
+  nextTick(() => applyQuizCamera(quizStepIndex.value))
+}
+
+function onQuizNext() {
+  if (!currentQuizSelectionId.value)
+    return
+
+  const nextStep = quizStepIndex.value + 1
+  if (nextStep < ONBOARDING_QUIZ_STEPS.length) {
+    quizStepIndex.value = nextStep
+    return
+  }
+
+  finishQuiz()
+}
+
+function onQuizBack() {
+  if (quizStepIndex.value > 0)
+    quizStepIndex.value -= 1
+}
+
+function finishQuiz() {
+  enterEditor({ preserveDayNight: true })
+}
+
+watch(activeMode, (mode) => {
+  if (!isEditing.value)
+    return
+  nextTick(() => applyModeCamera(mode))
+})
+
+watch(
+  [quizStepIndex, () => config.baseType, () => config.crossSection, appPhase],
+  () => {
+    if (appPhase.value !== 'quiz')
+      return
+    nextTick(() => applyQuizCamera(quizStepIndex.value))
+  },
+)
+
+watch(isIntroVisible, (visible) => {
+  if (visible)
+    nextTick(() => applyIntroCamera())
+})
 
 function onCanvasLoop() {
   const controls = getOrbitControls()
   if (!controls)
     return
 
-  if (pendingOrbitResetFrames.value > 0) {
-    resetOrbitToDefault()
-    pendingOrbitResetFrames.value -= 1
-    return
-  }
+  const isAnimating = tickOrbitAnimation(controls)
 
   // OrbitControls autoRotate advances during update().
-  if (!isStartScreenVisible.value)
-    return
-
-  if (typeof controls.update === 'function')
+  if (!isAnimating && isAutoRotating.value && typeof controls.update === 'function')
     controls.update()
 }
 </script>
 
 <template>
-  <div class="relative h-screen w-screen overflow-hidden" :style="{ backgroundColor: pageBackgroundColor }">
+  <div
+    class="page-shell relative h-screen w-screen overflow-hidden"
+    :class="isNight ? 'page-shell-night' : 'page-shell-day'"
+  >
     <TresCanvas
       :alpha="true"
       :clear-alpha="0"
@@ -193,81 +305,56 @@ function onCanvasLoop() {
       @ready="onCanvasReady"
       @loop="onCanvasLoop"
       window-size
-      @pointer-missed="closeElementMenu"
       class="relative z-[10]"
     >
       <Scene
         :dimensions="dimensions"
         :base-type="baseType"
         :cross-section="crossSection"
-        :location="location"
         :is-night="isNight"
         :timber-color="timberColor"
-        @element-click="openElementMenu"
+        :garland-layout="garlandLayout"
+        :furniture-layout="furnitureLayout"
+        :scene-mode="sceneMode"
       />
       <OrbitControls
         ref="orbitRef"
         make-default
-        :enable-rotate="hasStarted"
-        :enable-zoom="hasStarted"
+        :enable-rotate="orbitInteractive"
+        :enable-zoom="orbitZoomEnabled"
         :enable-damping="true"
         :damping-factor="0.08"
-        :auto-rotate="isStartScreenVisible"
+        :auto-rotate="isAutoRotating"
         :auto-rotate-speed="0.6"
-        :target="ORBIT_TARGET"
         :min-polar-angle="ORBIT_POLAR_ANGLE"
         :max-polar-angle="ORBIT_POLAR_ANGLE"
-        :min-distance="ORBIT_MIN_DISTANCE"
-        :max-distance="ORBIT_MAX_DISTANCE"
+        :min-distance="orbitDistanceLimits.min"
+        :max-distance="orbitDistanceLimits.max"
         :enable-pan="false"
       />
     </TresCanvas>
 
-    <div v-if="hasStarted" ref="topbarRef" class="pointer-events-auto absolute inset-x-4 top-4 z-[12] flex items-start justify-between gap-4">
+    <div v-if="showTopBar" ref="topbarRef" class="pointer-events-auto absolute inset-x-4 top-4 z-[12] flex items-start justify-between gap-4">
       <div class="flex items-start gap-2">
         <DayNightToggle v-model:is-night="isNight" />
-        <!--<LocationSwitcher v-model:location="location" />-->
       </div>
       <PriceTag
         :dimensions="dimensions"
         :base-type="baseType"
         :cross-section="crossSection"
-        :active="activePanel === 'info'"
-        @toggle="togglePanel('info')"
+        :active="showInfoModal"
+        @toggle="toggleInfoModal"
       />
     </div>
 
-    <Transition name="panel">
-      <div
-        v-if="hasStarted && activePanel && activePanel !== 'info'"
-        ref="panelRef"
-        class="ui-floating-panel pointer-events-auto absolute bottom-20 left-1/2 z-[11] max-h-[calc(100vh-7rem)] -translate-x-1/2 overflow-y-auto"
-      >
-        <ConfiguratorPanel
-          v-if="activePanel === 'params'"
-          v-model:dimensions="dimensions"
-        />
-        <BasePanel
-          v-else-if="activePanel === 'base'"
-          v-model:base-type="baseType"
-        />
-        <TimberPanel
-          v-else-if="activePanel === 'timber'"
-          v-model:cross-section="crossSection"
-          v-model:timber-color="timberColor"
-        />
-        <OptionsPanel v-else-if="activePanel === 'options'" />
-      </div>
-    </Transition>
-
     <Transition name="modal">
       <div
-        v-if="hasStarted && activePanel === 'info'"
+        v-if="showTopBar && showInfoModal"
         class="pointer-events-auto fixed inset-0 z-[40] flex items-center justify-center p-4"
         role="dialog"
         aria-modal="true"
         aria-label="Информация и расчет"
-        @click="closePanel"
+        @click="closeInfoModal"
       >
         <div class="absolute inset-0 bg-white/70 backdrop-blur-[2px]" />
         <div
@@ -281,7 +368,7 @@ function onCanvasLoop() {
               class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
               aria-label="Закрыть"
               title="Закрыть"
-              @click="closePanel"
+              @click="closeInfoModal"
             >
               ✕
             </button>
@@ -295,67 +382,92 @@ function onCanvasLoop() {
       </div>
     </Transition>
 
-    <div v-if="hasStarted" ref="toolbarRef">
-      <BottomToolbar
-        :active-panel="activePanel"
-        :dimensions="dimensions"
-        :base-type="baseType"
-        :cross-section="crossSection"
-        @toggle="togglePanel"
+    <div v-if="isEditing" ref="modeToolbarRef">
+      <ModeToolbar
+        v-model:active-mode="activeMode"
+        v-model:active-tab="activeTab"
+        v-model:dimensions="dimensions"
+        v-model:base-type="baseType"
+        v-model:cross-section="crossSection"
+        v-model:construction-type="constructionType"
+        v-model:timber-color="timberColor"
+        v-model:garland-layout="garlandLayout"
+        v-model:furniture-layout="furnitureLayout"
       />
     </div>
 
-    <ElementMenu
-      v-if="hasStarted && elementMenu"
-      :element="elementMenu.element"
-      :x="elementMenu.x"
-      :y="elementMenu.y"
-      @close="closeElementMenu"
-    />
     <div
       v-if="isLoading"
       class="fixed inset-0 z-[60] flex items-center justify-center bg-white p-6 text-slate-900"
     >
       <p class="text-4xl font-semibold tabular-nums">{{ percent }}%</p>
     </div>
+    <OnboardingQuiz
+      v-if="isQuizVisible"
+      :step-index="quizStepIndex"
+      :selected-option-id="currentQuizSelectionId"
+      @select="onQuizSelect"
+      @next="onQuizNext"
+      @back="onQuizBack"
+    />
     <div
-      v-else-if="isStartScreenVisible"
-      class="absolute inset-0"
+      v-else-if="isIntroVisible"
+      class="absolute inset-0 flex flex-col items-center justify-between px-4 pb-5 pt-[min(12vh,7rem)] sm:pb-24 sm:pt-[15vh]"
     >
       <h1
-        class="pointer-events-none absolute inset-x-4 top-[28%] z-[0] m-0 -translate-y-1/2 text-center text-[clamp(3rem,8vw,6.5rem)] font-bold uppercase text-white leading-none"
+        class="pointer-events-none z-[0] m-0 w-full max-w-[1080px] text-center text-3xl lg:text-[4.5rem] font-bold uppercase leading-[1] text-white"
       >
-        Коннекторы<br>для бруса<br>[YOUR BRAND]
+        <span class="block font-normal italic">Подбор комплекта коннекторов</span>
+        <span class="intro-headline-line block text-3xl lg:text-[4.5rem] mt-0 lg:mt-4">
+          <Transition name="intro-headline" mode="out-in">
+            <span
+              :key="currentIntroVariant.id"
+              class="block"
+            >
+              {{ currentIntroVariant.headline }}
+            </span>
+          </Transition>
+        </span>
       </h1>
-      <div class="pointer-events-auto absolute inset-0 z-[20] flex flex-col items-center justify-end p-6 text-center bottom-0">
-        <div class="bg-white rounded-3xl max-w-md mx-auto p-6 mb-24">
+
+      <div class="pointer-events-auto z-[20] w-full max-w-md text-center">
+        <div class="rounded-3xl bg-white p-6">
           <p class="mb-6">
-            Постройте беседку мечты и заставьте бабку-соседку лопнуть от зависти
+            Спроектируйте беседку или навес за 1 минуту. Система автоматически соберет смету на коннекторы [BRAND], брус и декор с прямыми ссылками на покупку на Ozon/WB
           </p>
-          <button
-            type="button"
-            class="rounded-full border border-slate-200 bg-white/90 px-8 py-3.5 text-base font-semibold text-slate-900 shadow-sm backdrop-blur-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
-            @click="startExperience"
-          >
-            Начать
-        </button>
+          <div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              class="rounded-full border border-slate-900 bg-slate-900 px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
+              @click="beginQuiz"
+            >
+            🚀 Собрать по шагам 
+            </button>
+            <button
+              type="button"
+              class="rounded-full border border-slate-200 bg-white/90 px-8 py-3.5 text-base font-semibold text-slate-900 shadow-sm backdrop-blur-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
+              @click="enterEditor"
+            >
+            🛠️ Сразу в редактор
+            </button>
+          </div>
         </div>
       </div>
-      
     </div>
   </div>
 </template>
 
 <style scoped>
-.panel-enter-active,
-.panel-leave-active {
-  transition: opacity 150ms ease-out, transform 150ms ease-out;
+.page-shell {
+  transition: background-color 0.75s ease;
 }
 
-.panel-enter-from,
-.panel-leave-to {
-  opacity: 0;
-  transform: translate(-50%, 0.5rem);
+.page-shell-day {
+  background-color: #e3f1fa;
+}
+
+.page-shell-night {
+  background-color: #191c1f;
 }
 
 .modal-enter-active,
@@ -366,5 +478,24 @@ function onCanvasLoop() {
 .modal-enter-from,
 .modal-leave-to {
   opacity: 0;
+}
+
+.intro-headline-line {
+  min-height: 1em;
+}
+
+.intro-headline-enter-active,
+.intro-headline-leave-active {
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.intro-headline-enter-from {
+  opacity: 0;
+  transform: translateY(0.2em);
+}
+
+.intro-headline-leave-to {
+  opacity: 0;
+  transform: translateY(-0.2em);
 }
 </style>

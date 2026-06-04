@@ -29,6 +29,9 @@ export const ORBIT_MIN_DISTANCE
 /** Maximum dolly distance: 1.5x the default radius. */
 export const ORBIT_MAX_DISTANCE = SPHERICAL.radius * 1.5
 
+/** Ближе к сцене на главном экране (intro). */
+export const INTRO_ORBIT_DISTANCE = SPHERICAL.radius * 0.95
+
 /** Default azimuthal angle (radians) for OrbitControls around ORBIT_TARGET. */
 export const DEFAULT_ORBIT_AZIMUTH = (() => {
   const [x, , z] = CAMERA_POSITION

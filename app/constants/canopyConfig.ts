@@ -1,0 +1,42 @@
+import { BaseType, ConstructionType, CrossSection, TIMBER_COLOR } from './canopy'
+import { FurnitureLayout } from './furniture'
+import { GarlandLayout } from './lighting'
+
+/** Размеры конструкции (м). */
+export interface CanopyDimensions {
+  width: number
+  height: number
+  depth: number
+}
+
+/**
+ * Основные пользовательские настройки беседки.
+ * 3D-сцена и UI читают только этот объект.
+ */
+export interface CanopyConfig {
+  dimensions: CanopyDimensions
+  baseType: BaseType
+  crossSection: CrossSection
+  constructionType: ConstructionType
+  timberColor: string
+  isNight: boolean
+  garlandLayout: GarlandLayout
+  furnitureLayout: FurnitureLayout
+}
+
+export const DEFAULT_CANOPY_CONFIG: CanopyConfig = {
+  dimensions: {
+    width: 2.5,
+    height: 2.5,
+    depth: 2.5,
+  },
+  baseType: BaseType.Slab,
+  crossSection: CrossSection.Square100,
+  constructionType: ConstructionType.Canopy,
+  timberColor: TIMBER_COLOR,
+  isNight: true,
+  garlandLayout: GarlandLayout.Perimeter,
+  furnitureLayout: FurnitureLayout.None,
+}
+
+export const MIN_CANOPY_SIZE = 0.1

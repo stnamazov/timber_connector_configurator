@@ -1,0 +1,7 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M31 1V11H23V9H21V1H31ZM31 21H23V23H21V31H31V21ZM9 23H11V31H1V21H9V23ZM11 1V9H9V11H1V1H11Z" fill="black"/>
+<rect x="2" y="11" width="6" height="10" fill="#FFDCA7"/>
+<rect x="30" y="21" width="6" height="10" transform="rotate(-180 30 21)" fill="#FFDCA7"/>
+<rect x="11" y="8" width="6" height="10" transform="rotate(-90 11 8)" fill="#FFDCA7"/>
+<rect x="21" y="24" width="6" height="10" transform="rotate(90 21 24)" fill="#FFDCA7"/>
+</svg>

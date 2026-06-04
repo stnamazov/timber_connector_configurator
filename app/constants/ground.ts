@@ -3,6 +3,15 @@ import * as THREE from 'three'
 /** Vertical thickness of the ground slab. */
 export const GROUND_HEIGHT = 0.2
 
+/** Island slab around the structure footprint. */
+export const GROUND_ISLAND = {
+  color: '#B7C46A',
+  /** Distance the ground extends past every structure edge (meters). */
+  margin: 1.5,
+  /** Rounded-rectangle corner radius (meters). */
+  cornerRadius: 1,
+} as const
+
 /** Tiny offset to keep the foundation slab from z-fighting with the ground top. */
 const GROUND_TOP_OFFSET = 0.001
 

@@ -72,6 +72,20 @@ export const BASE_TYPE_LABELS: Record<BaseType, string> = {
 export const BASE_TYPES = Object.values(BaseType) as BaseType[]
 
 /**
+ * Top-level structure variant.
+ * Extend as new construction types are introduced.
+ */
+export enum ConstructionType {
+  Canopy = 'canopy',
+}
+
+export const CONSTRUCTION_TYPE_LABELS: Record<ConstructionType, string> = {
+  [ConstructionType.Canopy]: 'Навес',
+}
+
+export const CONSTRUCTION_TYPES = Object.values(ConstructionType) as ConstructionType[]
+
+/**
  * Evenly spaced pillar centers along a span so adjacent gaps are <= maxSpacing.
  * Always includes both ends of the span.
  */

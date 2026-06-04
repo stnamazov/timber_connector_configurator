@@ -5,10 +5,7 @@ const baseType = defineModel<BaseType>('baseType', { required: true })
 </script>
 
 <template>
-  <aside class="w-[min(15rem,calc(100vw-2rem))] px-4 py-3.5">
-    <h2 class="ui-panel-title">
-      Основание
-    </h2>
+  <div class="px-1 py-2">
     <ul
       class="m-0 flex list-none flex-col gap-0.5 p-0"
       role="listbox"
@@ -32,5 +29,5 @@ const baseType = defineModel<BaseType>('baseType', { required: true })
         </button>
       </li>
     </ul>
-  </aside>
+  </div>
 </template>

@@ -12,10 +12,10 @@ const timberColor = defineModel<string>('timberColor', { required: true })
 </script>
 
 <template>
-  <aside class="flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-4 px-4 py-3.5">
+  <div class="flex flex-col gap-4 px-1 py-2">
     <section class="flex flex-col">
       <h2 class="ui-panel-title">
-        Сечение бруса
+        Сечение
       </h2>
       <ul
         class="m-0 flex list-none flex-wrap gap-2 p-0"
@@ -45,7 +45,7 @@ const timberColor = defineModel<string>('timberColor', { required: true })
                 }"
                 aria-hidden="true"
               />
-              <span class="whitespace-nowrap text-[0.8125rem] text-slate-300">
+              <span class="whitespace-nowrap text-[0.8125rem] text-slate-700">
                 {{ CROSS_SECTION_LABELS[section] }}
               </span>
             </span>
@@ -81,5 +81,5 @@ const timberColor = defineModel<string>('timberColor', { required: true })
         </li>
       </ul>
     </section>
-  </aside>
+  </div>
 </template>

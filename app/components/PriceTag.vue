@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { CanopyDimensions } from '../constants/canopyConfig'
 import type { BaseType, CrossSection } from '../constants/canopy'
-import type { PrimitiveDimensions } from '../composables/usePrimitiveDimensions'
 import { formatCanopyPrice } from '../utils/price'
 
 const props = defineProps<{
-  dimensions: PrimitiveDimensions
+  dimensions: CanopyDimensions
   baseType: BaseType
   crossSection: CrossSection
   active: boolean

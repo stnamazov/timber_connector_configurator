@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { PrimitiveDimensions } from '../composables/usePrimitiveDimensions'
+import type { CanopyDimensions } from '../constants/canopyConfig'
 
-const dimensions = defineModel<PrimitiveDimensions>('dimensions', { required: true })
+const dimensions = defineModel<CanopyDimensions>('dimensions', { required: true })
 
 const fields = [
   { key: 'width' as const, label: 'Ширина (X)' },
@@ -11,10 +11,7 @@ const fields = [
 </script>
 
 <template>
-  <aside class="w-[min(18rem,calc(100vw-2rem))] px-4 py-3.5">
-    <h2 class="ui-panel-title-spaced">
-      Параметры
-    </h2>
+  <div class="px-1 py-2">
     <form
       class="flex flex-col gap-2.5"
       @submit.prevent
@@ -35,5 +32,5 @@ const fields = [
         >
       </label>
     </form>
-  </aside>
+  </div>
 </template>
