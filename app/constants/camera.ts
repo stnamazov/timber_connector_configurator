@@ -1,6 +1,9 @@
 export const CAMERA_POSITION: [number, number, number] = [10, 4, 7]
 export const ORBIT_TARGET: [number, number, number] = [0, 1, 0]
 
+/** Точка орбиты в редакторе (центр сцены). */
+export const EDITOR_ORBIT_TARGET: [number, number, number] = [0, 0, 0]
+
 /** Camera Y at the closest allowed zoom (matches `ORBIT_MIN_DISTANCE`). */
 export const CAMERA_MIN_HEIGHT = 1.5
 

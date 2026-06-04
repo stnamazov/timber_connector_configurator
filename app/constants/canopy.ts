@@ -71,6 +71,16 @@ export const BASE_TYPE_LABELS: Record<BaseType, string> = {
 
 export const BASE_TYPES = Object.values(BaseType) as BaseType[]
 
+export const BASE_TYPE_PREVIEW_IMAGES: Record<BaseType, string> = {
+  [BaseType.Slab]: '/assets/quiz/base-slab.svg',
+  [BaseType.Perimeter]: '/assets/quiz/base-perimeter.svg',
+}
+
+export const CROSS_SECTION_PREVIEW_IMAGES: Record<CrossSection, string> = {
+  [CrossSection.Square100]: '/assets/quiz/timber-100.svg',
+  [CrossSection.Square150]: '/assets/quiz/timber-150.svg',
+}
+
 /**
  * Top-level structure variant.
  * Extend as new construction types are introduced.

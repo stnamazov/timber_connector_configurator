@@ -11,7 +11,7 @@ import {
   ORBIT_TARGET,
 } from './constants/camera'
 import type { AppMode, FoundationTab } from './constants/modes'
-import { MODE_CAMERA } from './constants/modes'
+import { lightingModeCameraView, MODE_CAMERA } from './constants/modes'
 import {
   applyQuizOption,
   getQuizSelectionId,
@@ -79,6 +79,10 @@ const orbitDistanceLimits = computed(() => {
     max: activeOrbitCamera.value.maxDistance,
   }
 })
+
+const orbitPolarAngle = computed(() =>
+  isEditing.value ? activeOrbitCamera.value.polar : ORBIT_POLAR_ANGLE,
+)
 
 const modeToolbarRef = ref<HTMLElement>()
 const topbarRef = ref<HTMLElement>()
@@ -181,12 +185,16 @@ function applyOrbitView(options: {
 
 function applyModeCamera(mode: AppMode) {
   const settings = MODE_CAMERA[mode]
-  return applyOrbitView({
-    target: [...settings.target],
-    position: [...settings.position],
-    azimuth: settings.azimuth,
-    polar: settings.polar,
-  })
+  const view = mode === 'lighting'
+    ? lightingModeCameraView(dimensions.height)
+    : {
+        target: [...settings.target] as [number, number, number],
+        position: [...settings.position] as [number, number, number],
+        azimuth: settings.azimuth,
+        polar: settings.polar,
+      }
+
+  return applyOrbitView(view)
 }
 
 function applyQuizCamera(stepIndex: number) {
@@ -267,6 +275,15 @@ watch(activeMode, (mode) => {
 })
 
 watch(
+  () => dimensions.height,
+  () => {
+    if (!isEditing.value || activeMode.value !== 'lighting')
+      return
+    nextTick(() => applyModeCamera('lighting'))
+  },
+)
+
+watch(
   [quizStepIndex, () => config.baseType, () => config.crossSection, appPhase],
   () => {
     if (appPhase.value !== 'quiz')
@@ -295,7 +312,7 @@ function onCanvasLoop() {
 
 <template>
   <div
-    class="page-shell relative h-screen w-screen overflow-hidden"
+    class="page-shell"
     :class="isNight ? 'page-shell-night' : 'page-shell-day'"
   >
     <TresCanvas
@@ -305,7 +322,7 @@ function onCanvasLoop() {
       @ready="onCanvasReady"
       @loop="onCanvasLoop"
       window-size
-      class="relative z-[10]"
+      class="scene-canvas"
     >
       <Scene
         :dimensions="dimensions"
@@ -326,139 +343,157 @@ function onCanvasLoop() {
         :damping-factor="0.08"
         :auto-rotate="isAutoRotating"
         :auto-rotate-speed="0.6"
-        :min-polar-angle="ORBIT_POLAR_ANGLE"
-        :max-polar-angle="ORBIT_POLAR_ANGLE"
+        :min-polar-angle="orbitPolarAngle"
+        :max-polar-angle="orbitPolarAngle"
         :min-distance="orbitDistanceLimits.min"
         :max-distance="orbitDistanceLimits.max"
         :enable-pan="false"
       />
     </TresCanvas>
 
-    <div v-if="showTopBar" ref="topbarRef" class="pointer-events-auto absolute inset-x-4 top-4 z-[12] flex items-start justify-between gap-4">
-      <div class="flex items-start gap-2">
-        <DayNightToggle v-model:is-night="isNight" />
-      </div>
-      <PriceTag
-        :dimensions="dimensions"
-        :base-type="baseType"
-        :cross-section="crossSection"
-        :active="showInfoModal"
-        @toggle="toggleInfoModal"
-      />
-    </div>
-
-    <Transition name="modal">
+    <div class="ui-root">
       <div
-        v-if="showTopBar && showInfoModal"
-        class="pointer-events-auto fixed inset-0 z-[40] flex items-center justify-center p-4"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Информация и расчет"
-        @click="closeInfoModal"
+        v-if="isLoading"
+        class="ui-overlay z-[60] flex items-center justify-center bg-white p-6 text-slate-900"
       >
-        <div class="absolute inset-0 bg-white/70 backdrop-blur-[2px]" />
+        <p class="text-4xl font-semibold tabular-nums">{{ percent }}%</p>
+      </div>
+
+      <header
+        v-if="showTopBar"
+        ref="topbarRef"
+        class="ui-topbar pointer-events-auto shrink-0"
+      >
+        <DayNightToggle v-model:is-night="isNight" />
+        <PriceTag
+          :dimensions="dimensions"
+          :base-type="baseType"
+          :cross-section="crossSection"
+          :active="showInfoModal"
+          @toggle="toggleInfoModal"
+        />
+      </header>
+
+      <section
+        v-if="isIntroVisible"
+        class="ui-intro-main pointer-events-none min-h-0 flex-1 overflow-hidden"
+      >
+        <h1 class="ui-intro-title m-0 w-full text-center font-bold uppercase leading-none text-white">
+          <span class="block text-[clamp(1.25rem,4.5vw,2.5rem)] font-normal italic">Подбор комплекта коннекторов</span>
+          <span class="intro-headline-line mt-2 block text-[clamp(1.5rem,6vw,4.5rem)] lg:mt-4">
+            <Transition name="intro-headline" mode="out-in">
+              <span
+                :key="currentIntroVariant.id"
+                class="block"
+              >
+                {{ currentIntroVariant.headline }}
+              </span>
+            </Transition>
+          </span>
+        </h1>
+      </section>
+
+      <footer class="ui-dock shrink-0">
         <div
-          class="ui-floating-panel relative z-[1] w-[min(28rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto"
-          @click.stop
+          v-if="isIntroVisible"
+          class="pointer-events-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
         >
-          <div class="flex items-start justify-between gap-3 px-4 pb-2 pt-3">
-            <h2 class="m-0 text-base font-semibold text-slate-900">Информация</h2>
-            <button
-              type="button"
-              class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
-              aria-label="Закрыть"
-              title="Закрыть"
-              @click="closeInfoModal"
-            >
-              ✕
-            </button>
+          <div class="mx-auto w-full max-w-md text-center">
+            <div class="rounded-3xl bg-white p-4 sm:p-6">
+              <p class="mb-4 text-sm sm:mb-6 sm:text-base">
+                Спроектируйте беседку или навес за 1 минуту. Система автоматически соберет смету на коннекторы [BRAND], брус и декор с прямыми ссылками на покупку на Ozon/WB
+              </p>
+              <div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
+                <button
+                  type="button"
+                  class="rounded-full border border-slate-900 bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40 sm:px-8 sm:py-3.5 sm:text-base"
+                  @click="beginQuiz"
+                >
+                  🚀 Собрать по шагам
+                </button>
+                <button
+                  type="button"
+                  class="rounded-full border border-slate-200 bg-white/90 px-6 py-3 text-sm font-semibold text-slate-900 shadow-sm backdrop-blur-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40 sm:px-8 sm:py-3.5 sm:text-base"
+                  @click="() => enterEditor()"
+                >
+                  🛠️ Сразу в редактор
+                </button>
+              </div>
+            </div>
           </div>
-          <InfoPanel
-            :dimensions="dimensions"
-            :base-type="baseType"
-            :cross-section="crossSection"
+        </div>
+
+        <OnboardingQuiz
+          v-if="isQuizVisible"
+          :step-index="quizStepIndex"
+          :selected-option-id="currentQuizSelectionId"
+          @select="onQuizSelect"
+          @next="onQuizNext"
+          @back="onQuizBack"
+        />
+
+        <div v-if="isEditing" ref="modeToolbarRef">
+          <ModeToolbar
+            v-model:active-mode="activeMode"
+            v-model:active-tab="activeTab"
+            v-model:dimensions="dimensions"
+            v-model:base-type="baseType"
+            v-model:cross-section="crossSection"
+            v-model:construction-type="constructionType"
+            v-model:timber-color="timberColor"
+            v-model:garland-layout="garlandLayout"
+            v-model:furniture-layout="furnitureLayout"
           />
         </div>
-      </div>
-    </Transition>
+      </footer>
 
-    <div v-if="isEditing" ref="modeToolbarRef">
-      <ModeToolbar
-        v-model:active-mode="activeMode"
-        v-model:active-tab="activeTab"
-        v-model:dimensions="dimensions"
-        v-model:base-type="baseType"
-        v-model:cross-section="crossSection"
-        v-model:construction-type="constructionType"
-        v-model:timber-color="timberColor"
-        v-model:garland-layout="garlandLayout"
-        v-model:furniture-layout="furnitureLayout"
-      />
-    </div>
-
-    <div
-      v-if="isLoading"
-      class="fixed inset-0 z-[60] flex items-center justify-center bg-white p-6 text-slate-900"
-    >
-      <p class="text-4xl font-semibold tabular-nums">{{ percent }}%</p>
-    </div>
-    <OnboardingQuiz
-      v-if="isQuizVisible"
-      :step-index="quizStepIndex"
-      :selected-option-id="currentQuizSelectionId"
-      @select="onQuizSelect"
-      @next="onQuizNext"
-      @back="onQuizBack"
-    />
-    <div
-      v-else-if="isIntroVisible"
-      class="absolute inset-0 flex flex-col items-center justify-between px-4 pb-5 pt-[min(12vh,7rem)] sm:pb-24 sm:pt-[15vh]"
-    >
-      <h1
-        class="pointer-events-none z-[0] m-0 w-full max-w-[1080px] text-center text-3xl lg:text-[4.5rem] font-bold uppercase leading-[1] text-white"
-      >
-        <span class="block font-normal italic">Подбор комплекта коннекторов</span>
-        <span class="intro-headline-line block text-3xl lg:text-[4.5rem] mt-0 lg:mt-4">
-          <Transition name="intro-headline" mode="out-in">
-            <span
-              :key="currentIntroVariant.id"
-              class="block"
-            >
-              {{ currentIntroVariant.headline }}
-            </span>
-          </Transition>
-        </span>
-      </h1>
-
-      <div class="pointer-events-auto z-[20] w-full max-w-md text-center">
-        <div class="rounded-3xl bg-white p-6">
-          <p class="mb-6">
-            Спроектируйте беседку или навес за 1 минуту. Система автоматически соберет смету на коннекторы [BRAND], брус и декор с прямыми ссылками на покупку на Ozon/WB
-          </p>
-          <div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <button
-              type="button"
-              class="rounded-full border border-slate-900 bg-slate-900 px-8 py-3.5 text-base font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
-              @click="beginQuiz"
-            >
-            🚀 Собрать по шагам 
-            </button>
-            <button
-              type="button"
-              class="rounded-full border border-slate-200 bg-white/90 px-8 py-3.5 text-base font-semibold text-slate-900 shadow-sm backdrop-blur-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
-              @click="enterEditor"
-            >
-            🛠️ Сразу в редактор
-            </button>
+      <Transition name="modal">
+        <div
+          v-if="showTopBar && showInfoModal"
+          class="ui-overlay pointer-events-auto z-[40] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Информация и расчет"
+          @click="closeInfoModal"
+        >
+          <div class="absolute inset-0 bg-white/70 backdrop-blur-[2px]" />
+          <div
+            class="ui-floating-panel relative z-[1] max-h-full w-[min(28rem,100%)] overflow-y-auto"
+            @click.stop
+          >
+            <div class="flex items-start justify-between gap-3 px-4 pb-2 pt-3">
+              <h2 class="m-0 text-base font-semibold text-slate-900">Информация</h2>
+              <button
+                type="button"
+                class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
+                aria-label="Закрыть"
+                title="Закрыть"
+                @click="closeInfoModal"
+              >
+                ✕
+              </button>
+            </div>
+            <InfoPanel
+              :dimensions="dimensions"
+              :base-type="baseType"
+              :cross-section="crossSection"
+            />
           </div>
         </div>
-      </div>
+      </Transition>
     </div>
   </div>
 </template>
 
 <style scoped>
 .page-shell {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  overflow: hidden;
   transition: background-color 0.75s ease;
 }
 
@@ -468,6 +503,61 @@ function onCanvasLoop() {
 
 .page-shell-night {
   background-color: #191c1f;
+}
+
+.scene-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.ui-root {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ui-overlay {
+  position: absolute;
+  inset: 0;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.ui-topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: max(1rem, env(safe-area-inset-top, 0px)) 1rem 0;
+}
+
+.ui-intro-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0.5rem 1rem 0;
+}
+
+.ui-intro-title {
+  max-width: 1080px;
+}
+
+.ui-dock {
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  max-height: min(75dvh, 100%);
+  margin-top: auto;
+  overflow: hidden;
 }
 
 .modal-enter-active,

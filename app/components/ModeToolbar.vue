@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { BaseType, ConstructionType, CrossSection } from '../constants/canopy'
 import type { GarlandLayout } from '../constants/lighting'
 import type { FurnitureLayout } from '../constants/furniture'
 import type { CanopyDimensions } from '../constants/canopyConfig'
-import type { AppMode, FoundationTab } from '../constants/modes'
-import { APP_MODES } from '../constants/modes'
+import type { AppMode, EquipmentTab, FoundationTab } from '../constants/modes'
+import {
+  appModeFromMainView,
+  EDITING_TABS,
+  EQUIPMENT_TABS,
+  mainViewFromAppMode,
+  MAIN_VIEWS,
+} from '../constants/modes'
 
 const activeMode = defineModel<AppMode>('activeMode', { required: true })
 const activeTab = defineModel<FoundationTab>('activeTab', { required: true })
@@ -17,100 +23,150 @@ const timberColor = defineModel<string>('timberColor', { required: true })
 const garlandLayout = defineModel<GarlandLayout>('garlandLayout', { required: true })
 const furnitureLayout = defineModel<FurnitureLayout>('furnitureLayout', { required: true })
 
-const activeModeDef = computed(() => APP_MODES.find(mode => mode.id === activeMode.value)!)
+const equipmentTab = ref<EquipmentTab>('lighting')
 
-function selectMode(mode: AppMode) {
-  activeMode.value = mode
-  const def = APP_MODES.find(item => item.id === mode)
-  if (def?.tabs?.length)
-    activeTab.value = def.tabs[0].id
+const mainView = computed({
+  get: () => mainViewFromAppMode(activeMode.value),
+  set: (view) => {
+    activeMode.value = appModeFromMainView(view, equipmentTab.value)
+  },
+})
+
+const showPanel = computed(() => mainView.value !== 'overview')
+
+watch(activeMode, (mode) => {
+  if (mode === 'lighting' || mode === 'furniture')
+    equipmentTab.value = mode
+})
+
+function setMainView(view: typeof MAIN_VIEWS[number]['id']) {
+  mainView.value = view
 }
 
 function selectTab(tab: FoundationTab) {
   activeTab.value = tab
 }
+
+function selectEquipmentTab(tab: EquipmentTab) {
+  equipmentTab.value = tab
+  activeMode.value = tab
+}
 </script>
 
 <template>
-  <div class="pointer-events-auto absolute inset-x-0 bottom-0 z-[12] border-t border-slate-200 bg-white/95 backdrop-blur-sm">
-    <nav
-      class="flex gap-1 overflow-x-auto px-3 pt-3"
-      aria-label="Режимы"
-    >
-      <button
-        v-for="mode in APP_MODES"
-        :key="mode.id"
-        type="button"
-        class="shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition"
-        :class="activeMode === mode.id
-          ? 'border-sky-400 bg-sky-50 text-slate-900'
-          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'"
-        :aria-pressed="activeMode === mode.id"
-        @click="selectMode(mode.id)"
+  <div class="pointer-events-auto w-full">
+    <div class="flex justify-center px-3 pb-2 pt-1">
+      <div
+        class="ui-main-view-switch"
+        role="group"
+        aria-label="Разделы редактора"
       >
-        {{ mode.label }}
-      </button>
-    </nav>
-
-    <nav
-      v-if="activeModeDef.tabs?.length"
-      class="mt-2 flex gap-1 overflow-x-auto border-t border-slate-100 px-3 pt-2"
-      aria-label="Вкладки режима"
-    >
-      <button
-        v-for="tab in activeModeDef.tabs"
-        :key="tab.id"
-        type="button"
-        class="shrink-0 rounded-md px-3 py-1.5 text-sm font-medium transition"
-        :class="activeTab === tab.id
-          ? 'bg-slate-900 text-white'
-          : 'text-slate-600 hover:bg-slate-100'"
-        :aria-selected="activeTab === tab.id"
-        role="tab"
-        @click="selectTab(tab.id)"
-      >
-        {{ tab.label }}
-      </button>
-    </nav>
-
-    <div
-      v-if="activeMode === 'foundation'"
-      class="max-h-[min(40vh,18rem)] overflow-y-auto px-1 pb-4 pt-1"
-      role="tabpanel"
-    >
-      <ConfiguratorPanel
-        v-if="activeTab === 'dimensions'"
-        v-model:dimensions="dimensions"
-      />
-      <BasePanel
-        v-else-if="activeTab === 'base'"
-        v-model:base-type="baseType"
-      />
-      <TimberPanel
-        v-else-if="activeTab === 'timber'"
-        v-model:cross-section="crossSection"
-        v-model:timber-color="timberColor"
-      />
-      <ConstructionPanel
-        v-else-if="activeTab === 'construction'"
-        v-model:construction-type="constructionType"
-      />
+        <button
+          v-for="view in MAIN_VIEWS"
+          :key="view.id"
+          type="button"
+          class="ui-main-view-btn"
+          :class="mainView === view.id
+            ? 'ui-main-view-btn-active'
+            : 'ui-main-view-btn-inactive'"
+          :aria-pressed="mainView === view.id"
+          :aria-label="view.label"
+          :title="view.label"
+          @click="setMainView(view.id)"
+        >
+          <MainViewIcon :view="view.id" />
+        </button>
+      </div>
     </div>
 
     <div
-      v-else-if="activeMode === 'lighting'"
-      class="max-h-[min(40vh,18rem)] overflow-y-auto px-1 pb-4 pt-1"
-      role="tabpanel"
+      v-if="showPanel"
+      class="border-t border-slate-200 bg-white/95 backdrop-blur-sm"
     >
-      <LightingPanel v-model:garland-layout="garlandLayout" />
-    </div>
+      <nav
+        v-if="mainView === 'editing'"
+        class="flex gap-1 overflow-x-auto px-3 pt-3"
+        aria-label="Параметры конструкции"
+      >
+        <button
+          v-for="tab in EDITING_TABS"
+          :key="tab.id"
+          type="button"
+          class="shrink-0 rounded-md px-3 py-1.5 text-sm font-medium transition"
+          :class="activeTab === tab.id
+            ? 'bg-slate-900 text-white'
+            : 'text-slate-600 hover:bg-slate-100'"
+          :aria-selected="activeTab === tab.id"
+          role="tab"
+          @click="selectTab(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      </nav>
 
-    <div
-      v-else-if="activeMode === 'furniture'"
-      class="max-h-[min(40vh,18rem)] overflow-y-auto px-1 pb-4 pt-1"
-      role="tabpanel"
-    >
-      <FurniturePanel v-model:furniture-layout="furnitureLayout" />
+      <nav
+        v-else-if="mainView === 'equipment'"
+        class="flex gap-1 overflow-x-auto px-3 pt-3"
+        aria-label="Комплектация"
+      >
+        <button
+          v-for="tab in EQUIPMENT_TABS"
+          :key="tab.id"
+          type="button"
+          class="shrink-0 rounded-md px-3 py-1.5 text-sm font-medium transition"
+          :class="equipmentTab === tab.id
+            ? 'bg-slate-900 text-white'
+            : 'text-slate-600 hover:bg-slate-100'"
+          :aria-selected="equipmentTab === tab.id"
+          role="tab"
+          @click="selectEquipmentTab(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      </nav>
+
+      <div
+        v-if="mainView === 'editing'"
+        class="max-h-[min(38dvh,18rem)] overflow-y-auto px-1 pb-4 pt-1"
+        role="tabpanel"
+      >
+        <ConfiguratorPanel
+          v-if="activeTab === 'dimensions'"
+          v-model:dimensions="dimensions"
+        />
+        <BasePanel
+          v-else-if="activeTab === 'base'"
+          v-model:base-type="baseType"
+        />
+        <TimberPanel
+          v-else-if="activeTab === 'timber'"
+          v-model:cross-section="crossSection"
+        />
+        <TimberColorPanel
+          v-else-if="activeTab === 'color'"
+          v-model:timber-color="timberColor"
+        />
+        <ConstructionPanel
+          v-else-if="activeTab === 'construction'"
+          v-model:construction-type="constructionType"
+        />
+      </div>
+
+      <div
+        v-else-if="mainView === 'equipment' && equipmentTab === 'lighting'"
+        class="max-h-[min(38dvh,18rem)] overflow-y-auto px-1 pb-4 pt-1"
+        role="tabpanel"
+      >
+        <LightingPanel v-model:garland-layout="garlandLayout" />
+      </div>
+
+      <div
+        v-else-if="mainView === 'equipment' && equipmentTab === 'furniture'"
+        class="max-h-[min(38dvh,18rem)] overflow-y-auto px-1 pb-4 pt-1"
+        role="tabpanel"
+      >
+        <FurniturePanel v-model:furniture-layout="furnitureLayout" />
+      </div>
     </div>
   </div>
 </template>

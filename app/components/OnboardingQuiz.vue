@@ -24,7 +24,7 @@ function onSelect(option: QuizStepOption) {
 </script>
 
 <template>
-  <div class="pointer-events-auto absolute inset-x-0 bottom-0 z-[20] p-4 pb-6">
+  <div class="pointer-events-auto w-full p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
     <div class="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur-sm">
       <h3 class="m-0 mb-3 text-sm font-semibold text-slate-900">
         {{ currentStep.question }}

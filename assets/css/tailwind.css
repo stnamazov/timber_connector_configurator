@@ -2,6 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  #__nuxt {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
 @layer components {
   .ui-panel-title {
     @apply m-0 mb-2 text-sm font-semibold tracking-wide uppercase text-slate-500;
@@ -93,5 +109,58 @@
 
   .ui-swatch-btn-active {
     @apply border-sky-400 shadow-[0_0_0_2px_rgb(56_189_248/0.35)];
+  }
+
+  .ui-choice-scroller {
+    @apply flex w-full min-w-0 items-stretch gap-1;
+  }
+
+  .ui-choice-scroller-arrow {
+    @apply inline-flex size-9 shrink-0 cursor-pointer appearance-none items-center justify-center self-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-white;
+  }
+
+  .ui-choice-scroller-track {
+    @apply flex min-w-0 flex-1 gap-2.5 overflow-x-auto scroll-smooth px-0.5 py-1;
+    scrollbar-width: none;
+  }
+
+  .ui-choice-scroller-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ui-choice-tile {
+    @apply flex w-[4.75rem] shrink-0 cursor-pointer appearance-none flex-col items-center gap-1.5 rounded-lg bg-transparent p-0 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40;
+  }
+
+  .ui-choice-tile-visual {
+    @apply flex size-[4.75rem] items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white transition-[border-color,box-shadow];
+  }
+
+  .ui-choice-tile-label {
+    @apply max-w-full truncate px-0.5 text-[0.6875rem] leading-tight text-slate-600;
+  }
+
+  .ui-choice-tile-active .ui-choice-tile-visual {
+    @apply border-sky-400 shadow-[0_0_0_2px_rgb(56_189_248/0.35)];
+  }
+
+  .ui-choice-tile-active .ui-choice-tile-label {
+    @apply font-medium text-slate-900;
+  }
+
+  .ui-main-view-switch {
+    @apply grid w-full max-w-md grid-cols-3 gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-sm;
+  }
+
+  .ui-main-view-btn {
+    @apply flex min-w-0 cursor-pointer appearance-none flex-col items-center justify-center gap-0.5 rounded-full px-2 py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40;
+  }
+
+  .ui-main-view-btn-active {
+    @apply bg-slate-900 text-white;
+  }
+
+  .ui-main-view-btn-inactive {
+    @apply text-slate-600 hover:bg-slate-50;
   }
 }

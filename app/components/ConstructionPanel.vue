@@ -6,32 +6,39 @@ import {
 } from '../constants/canopy'
 
 const constructionType = defineModel<ConstructionType>('constructionType', { required: true })
+
+const options = CONSTRUCTION_TYPES.map(type => ({
+  value: type,
+  label: CONSTRUCTION_TYPE_LABELS[type],
+}))
 </script>
 
 <template>
   <div class="px-1 py-2">
-    <ul
-      class="m-0 flex list-none flex-col gap-0.5 p-0"
-      role="listbox"
+    <OptionPicker
+      v-model="constructionType"
+      :options="options"
       aria-label="Тип конструкции"
     >
-      <li
-        v-for="type in CONSTRUCTION_TYPES"
-        :key="type"
-      >
-        <button
-          type="button"
-          class="ui-option-btn"
-          :class="{ 'ui-option-btn-active': type === constructionType }"
-          role="option"
-          :aria-selected="type === constructionType"
-          @click="constructionType = type"
-        >
-          <span class="ui-option-btn-inner">
-            {{ CONSTRUCTION_TYPE_LABELS[type] }}
-          </span>
-        </button>
-      </li>
-    </ul>
+      <template #visual>
+        <span class="flex size-full items-center justify-center text-slate-500">
+          <svg viewBox="0 0 32 32" class="size-9" aria-hidden="true">
+            <path
+              d="M4 14 16 6l12 8v12H4V14Z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M12 26V18h8v8"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+            />
+          </svg>
+        </span>
+      </template>
+    </OptionPicker>
   </div>
 </template>
