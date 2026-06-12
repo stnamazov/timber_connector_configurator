@@ -1,15 +1,14 @@
 import { BaseType, CrossSection, FOUNDATION_HEIGHT } from './canopy'
+import {
+  BASE_TYPE_CATALOG,
+  CROSS_SECTION_CATALOG,
+  DIMENSION_PRESET_CATALOG,
+  QUIZ_CATALOG_IMAGE_URLS,
+} from './catalog'
 import type { CanopyConfig, CanopyDimensions } from './canopyConfig'
 import { ORBIT_TARGET } from './camera'
 
 export type QuizConfigKey = 'dimensions' | 'baseType' | 'crossSection'
-
-/** Предустановленные размеры для шага квиза (ширина × глубина × высота, м). */
-export const QUIZ_DIMENSION_PRESETS: CanopyDimensions[] = [
-  { width: 3, depth: 3, height: 3 },
-  { width: 3, depth: 4, height: 3 },
-  { width: 3, depth: 5, height: 3 },
-]
 
 /** Настройки камеры для шага квиза. */
 export interface QuizStepCamera {
@@ -19,11 +18,13 @@ export interface QuizStepCamera {
   distance?: number | ((config: CanopyConfig) => number)
 }
 
+export type QuizStepLayout = 'list-with-image' | 'grid-text'
+
 export interface QuizStepOption {
   id: string
   title: string
   subtitle: string
-  image: string
+  image?: string
   value: CanopyConfig[QuizConfigKey] | CanopyDimensions
 }
 
@@ -33,6 +34,8 @@ export interface QuizStep {
   question: string
   /** Подсказка под вопросом. */
   hint?: string
+  /** Раскладка вариантов ответа. */
+  layout?: QuizStepLayout
   options: QuizStepOption[]
   camera: QuizStepCamera
 }
@@ -67,33 +70,17 @@ export const ONBOARDING_QUIZ_STEPS: QuizStep[] = [
     configKey: 'dimensions',
     question: 'Какой размер конструкции?',
     hint: 'Точные размеры можно изменить позже в редакторе.',
+    layout: 'grid-text',
     camera: {
       target: dimensionsQuizTarget,
       distance: dimensionsQuizDistance,
     },
-    options: [
-      {
-        id: '3x3',
-        title: '3 × 3 м',
-        subtitle: 'Высота 3 м — компактная беседка',
-        image: '/assets/quiz/size-3x3.svg',
-        value: QUIZ_DIMENSION_PRESETS[0]!,
-      },
-      {
-        id: '3x4',
-        title: '3 × 4 м',
-        subtitle: 'Высота 3 м — средний формат',
-        image: '/assets/quiz/size-3x4.svg',
-        value: QUIZ_DIMENSION_PRESETS[1]!,
-      },
-      {
-        id: '3x5',
-        title: '3 × 5 м',
-        subtitle: 'Высота 3 м — просторный навес',
-        image: '/assets/quiz/size-3x5.svg',
-        value: QUIZ_DIMENSION_PRESETS[2]!,
-      },
-    ],
+    options: DIMENSION_PRESET_CATALOG.map(preset => ({
+      id: preset.id,
+      title: preset.label,
+      subtitle: preset.subtitle,
+      value: preset.dimensions,
+    })),
   },
   {
     id: 'baseType',
@@ -103,22 +90,13 @@ export const ONBOARDING_QUIZ_STEPS: QuizStep[] = [
       target: foundationQuizTarget,
       distance: 10,
     },
-    options: [
-      {
-        id: 'perimeter',
-        title: 'Без основания',
-        subtitle: 'Брус по периметру',
-        image: '/assets/quiz/base-perimeter.svg',
-        value: BaseType.Perimeter,
-      },
-      {
-        id: 'slab',
-        title: 'Крепление к основанию',
-        subtitle: 'Фундамент, винтовые сваи',
-        image: '/assets/quiz/base-slab.svg',
-        value: BaseType.Slab,
-      },
-    ],
+    options: (Object.values(BaseType) as BaseType[]).map(type => ({
+      id: type,
+      title: BASE_TYPE_CATALOG[type].label,
+      subtitle: BASE_TYPE_CATALOG[type].subtitle,
+      image: BASE_TYPE_CATALOG[type].image,
+      value: type,
+    })),
   },
   {
     id: 'crossSection',
@@ -128,28 +106,17 @@ export const ONBOARDING_QUIZ_STEPS: QuizStep[] = [
       target: timberQuizTarget,
       distance: 11,
     },
-    options: [
-      {
-        id: '100',
-        title: '10 × 10 см',
-        subtitle: 'Универсально и бюджетно',
-        image: '/assets/quiz/timber-100.svg',
-        value: CrossSection.Square100,
-      },
-      {
-        id: '150',
-        title: '15 × 15 см',
-        subtitle: 'Смотрится основательно, чуть дороже',
-        image: '/assets/quiz/timber-150.svg',
-        value: CrossSection.Square150,
-      },
-    ],
+    options: (Object.values(CrossSection) as CrossSection[]).map(section => ({
+      id: section,
+      title: CROSS_SECTION_CATALOG[section].label,
+      subtitle: CROSS_SECTION_CATALOG[section].subtitle,
+      image: CROSS_SECTION_CATALOG[section].image,
+      value: section,
+    })),
   },
 ]
 
-export const QUIZ_IMAGE_URLS = ONBOARDING_QUIZ_STEPS.flatMap(step =>
-  step.options.map(option => option.image),
-)
+export const QUIZ_IMAGE_URLS = QUIZ_CATALOG_IMAGE_URLS
 
 export function getQuizSelectionId(
   step: QuizStep,

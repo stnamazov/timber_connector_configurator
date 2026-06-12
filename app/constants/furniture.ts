@@ -1,4 +1,9 @@
 import { topBeamCenterY } from './canopy'
+import { FURNITURE_CATALOG, FURNITURE_LAYOUT_LABELS } from './catalog'
+import { FurnitureLayout } from './layouts'
+
+export { FurnitureLayout } from './layouts'
+export { FURNITURE_LAYOUT_LABELS }
 
 /** К чему крепится комплектация внутри structure group. */
 export enum FurnitureAttachment {
@@ -8,19 +13,10 @@ export enum FurnitureAttachment {
   Ceiling = 'ceiling',
 }
 
-/** Комплектация мебели и доп. элементов внутри беседки. */
-export enum FurnitureLayout {
-  None = 'none',
-  Test = 'test',
-  Swing = 'swing',
-}
-
 export interface FurnitureLayoutMeta {
   label: string
   attachment: FurnitureAttachment
-  /** Цена комплекта (₽), если позиция участвует в смете. */
   unitPrice?: number
-  /** Превью для списка покупки. */
   image?: string
   ozonUrl?: string
   wildberriesUrl?: string
@@ -30,38 +26,77 @@ export const FURNITURE_LAYOUTS = [
   FurnitureLayout.None,
   FurnitureLayout.Test,
   FurnitureLayout.Swing,
+  FurnitureLayout.GardenSet1,
 ] as const
 
 /** Варианты, доступные пользователю во вкладке «Мебель». */
 export const SELECTABLE_FURNITURE_LAYOUTS = [
   FurnitureLayout.None,
   FurnitureLayout.Swing,
+  FurnitureLayout.GardenSet1,
 ] as const
 
 /** Цвет картонных коробок (intro / тестовая мебель). */
 export const CARDBOARD_BOX_COLOR = '#c9a66b'
 
+/** Цвет тестового куба комплекта садовой мебели. */
+export const GARDEN_SET_CUBE_COLOR = '#8b7355'
+
 export const FURNITURE_LAYOUT_META: Record<FurnitureLayout, FurnitureLayoutMeta> = {
-  [FurnitureLayout.None]: { label: 'Нет', attachment: FurnitureAttachment.Floor },
-  [FurnitureLayout.Test]: {
-    label: 'Тест',
+  [FurnitureLayout.None]: {
+    label: FURNITURE_CATALOG[FurnitureLayout.None].label,
     attachment: FurnitureAttachment.Floor,
-    unitPrice: 3_500,
-    image: '/assets/quiz/base-slab.svg',
+    image: FURNITURE_CATALOG[FurnitureLayout.None].image,
+  },
+  [FurnitureLayout.Test]: {
+    label: FURNITURE_CATALOG[FurnitureLayout.Test].label,
+    attachment: FurnitureAttachment.Floor,
+    unitPrice: FURNITURE_CATALOG[FurnitureLayout.Test].unitPrice,
+    image: FURNITURE_CATALOG[FurnitureLayout.Test].image,
   },
   [FurnitureLayout.Swing]: {
-    label: 'Качели',
+    label: FURNITURE_CATALOG[FurnitureLayout.Swing].label,
     attachment: FurnitureAttachment.Ceiling,
-    unitPrice: 12_900,
-    image: '/assets/quiz/base-perimeter.svg',
-    ozonUrl: 'https://www.ozon.ru/search/?text=качели+садовые',
-    wildberriesUrl: 'https://www.wildberries.ru/catalog/0/search.aspx?search=качели+садовые',
+    unitPrice: FURNITURE_CATALOG[FurnitureLayout.Swing].unitPrice,
+    image: FURNITURE_CATALOG[FurnitureLayout.Swing].image,
+    ozonUrl: FURNITURE_CATALOG[FurnitureLayout.Swing].links?.ozon,
+    wildberriesUrl: FURNITURE_CATALOG[FurnitureLayout.Swing].links?.wildberries,
+  },
+  [FurnitureLayout.GardenSet1]: {
+    label: FURNITURE_CATALOG[FurnitureLayout.GardenSet1].label,
+    attachment: FurnitureAttachment.Floor,
+    unitPrice: FURNITURE_CATALOG[FurnitureLayout.GardenSet1].unitPrice,
+    image: FURNITURE_CATALOG[FurnitureLayout.GardenSet1].image,
+    ozonUrl: FURNITURE_CATALOG[FurnitureLayout.GardenSet1].links?.ozon,
+    wildberriesUrl: FURNITURE_CATALOG[FurnitureLayout.GardenSet1].links?.wildberries,
   },
 }
 
-export const FURNITURE_LAYOUT_LABELS = Object.fromEntries(
-  FURNITURE_LAYOUTS.map(layout => [layout, FURNITURE_LAYOUT_META[layout].label]),
-) as Record<FurnitureLayout, string>
+export function isPlaceableFurnitureLayout(
+  layout: FurnitureLayout,
+): layout is Exclude<FurnitureLayout, FurnitureLayout.None> {
+  return layout !== FurnitureLayout.None
+}
+
+export function isFurnitureLayoutSelected(
+  layouts: readonly FurnitureLayout[],
+  layout: FurnitureLayout,
+): boolean {
+  return layouts.includes(layout)
+}
+
+export function toggleFurnitureLayout(
+  layouts: readonly FurnitureLayout[],
+  layout: FurnitureLayout,
+): FurnitureLayout[] {
+  if (layout === FurnitureLayout.None)
+    return []
+
+  if (isFurnitureLayoutSelected(layouts, layout))
+    return layouts.filter(item => item !== layout)
+
+  return [...layouts, layout]
+}
 
 export const SWING_MODEL_PATH = '/assets/models/swing.glb'
 

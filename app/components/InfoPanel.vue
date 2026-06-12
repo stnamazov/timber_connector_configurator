@@ -17,7 +17,7 @@ const props = defineProps<{
   baseType: BaseType
   crossSection: CrossSection
   garlandLayout: GarlandLayout
-  furnitureLayout: FurnitureLayout
+  furnitureLayouts: FurnitureLayout[]
 }>()
 
 const estimate = computed(() =>
@@ -28,40 +28,44 @@ const estimate = computed(() =>
     props.baseType,
     props.crossSection,
     props.garlandLayout,
-    props.furnitureLayout,
+    props.furnitureLayouts,
   ),
 )
 </script>
 
 <template>
-  <aside class="flex w-[min(22rem,calc(100vw-2rem))] flex-col px-4 pb-4 pt-1">
-    <ul
-      v-if="estimate.lines.length"
-      class="m-0 list-none p-0"
-    >
-      <li
-        v-for="line in estimate.lines"
-        :key="line.id"
+  <aside class="flex min-h-0 flex-1 flex-col">
+    <div class="min-h-0 flex-1 overflow-y-auto px-4">
+      <ul
+        v-if="estimate.lines.length"
+        class="m-0 list-none p-0"
       >
-        <PurchaseLineItem :item="line" />
-      </li>
-    </ul>
+        <li
+          v-for="line in estimate.lines"
+          :key="line.id"
+        >
+          <PurchaseLineItem :item="line" />
+        </li>
+      </ul>
 
-    <p
-      v-else
-      class="m-0 py-4 text-sm text-slate-500"
-    >
-      Нет позиций для расчёта
-    </p>
+      <p
+        v-else
+        class="m-0 py-4 text-sm text-slate-500"
+      >
+        Нет позиций для расчёта
+      </p>
+    </div>
 
     <div
       v-if="estimate.lines.length"
-      class="mt-2 flex items-center gap-2 border-t border-slate-200 pt-3"
+      class="shrink-0 border-t border-slate-200 px-4 pb-4 pt-3"
     >
-      <span class="flex-1 text-sm font-semibold text-slate-700">Итого</span>
-      <span class="text-base font-semibold tabular-nums text-slate-900">
-        {{ formatMoney(estimate.total) }}
-      </span>
+      <div class="flex items-center gap-2">
+        <span class="flex-1 text-sm font-semibold text-slate-700">Итого</span>
+        <span class="text-base font-semibold tabular-nums text-slate-900">
+          {{ formatMoney(estimate.total) }}
+        </span>
+      </div>
     </div>
   </aside>
 </template>

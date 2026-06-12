@@ -1,6 +1,5 @@
 import { BaseType, ConstructionType, CrossSection, TIMBER_COLOR } from './canopy'
-import { FurnitureLayout } from './furniture'
-import { GarlandLayout } from './lighting'
+import { FurnitureLayout, GarlandLayout } from './layouts'
 
 /** Размеры конструкции (м). */
 export interface CanopyDimensions {
@@ -21,7 +20,8 @@ export interface CanopyConfig {
   timberColor: string
   isNight: boolean
   garlandLayout: GarlandLayout
-  furnitureLayout: FurnitureLayout
+  /** Активные варианты мебели (без `None`). */
+  furnitureLayouts: FurnitureLayout[]
 }
 
 export const DEFAULT_CANOPY_CONFIG: CanopyConfig = {
@@ -36,7 +36,7 @@ export const DEFAULT_CANOPY_CONFIG: CanopyConfig = {
   timberColor: TIMBER_COLOR,
   isNight: true,
   garlandLayout: GarlandLayout.Perimeter,
-  furnitureLayout: FurnitureLayout.None,
+  furnitureLayouts: [],
 }
 
 export const MIN_CANOPY_SIZE = 0.1
@@ -53,5 +53,5 @@ export function restoreCanopyConfig(
   config.timberColor = defaults.timberColor
   config.isNight = defaults.isNight
   config.garlandLayout = defaults.garlandLayout
-  config.furnitureLayout = defaults.furnitureLayout
+  config.furnitureLayouts = [...defaults.furnitureLayouts]
 }

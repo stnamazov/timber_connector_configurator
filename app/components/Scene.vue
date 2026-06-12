@@ -39,7 +39,7 @@ const props = defineProps<{
   isNight: boolean
   timberColor: string
   garlandLayout: GarlandLayout
-  furnitureLayout: FurnitureLayout
+  furnitureLayouts: FurnitureLayout[]
   sceneMode: AppMode
 }>()
 
@@ -259,7 +259,7 @@ onBeforeUnmount(() => {
     />
 
     <FurnitureKit
-      :layout="furnitureLayout"
+      :layouts="furnitureLayouts"
       :anchors="furnitureAnchors"
       :width="dimensions.width"
       :pillar-size="pillarSize"

@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import {
-  BASE_TYPE_LABELS,
-  BASE_TYPE_PREVIEW_IMAGES,
-  BASE_TYPES,
-  BaseType,
-} from '../constants/canopy'
+import { BASE_TYPES, BaseType } from '../constants/canopy'
+import { BASE_TYPE_CATALOG } from '../constants/catalog'
 
 const baseType = defineModel<BaseType>('baseType', { required: true })
 
 const options = BASE_TYPES.map(type => ({
   value: type,
-  label: BASE_TYPE_LABELS[type],
+  label: BASE_TYPE_CATALOG[type].label,
 }))
 </script>
 
@@ -23,9 +19,9 @@ const options = BASE_TYPES.map(type => ({
     >
       <template #visual="{ option }">
         <img
-          :src="BASE_TYPE_PREVIEW_IMAGES[option.value]"
+          :src="BASE_TYPE_CATALOG[option.value].image"
           :alt="option.label"
-          class="size-full object-contain p-1"
+          class="ui-catalog-image"
         >
       </template>
     </OptionPicker>

@@ -1,32 +1,17 @@
 import { pillarCentersAlongSpan, topBeamCenterY } from './canopy'
+import { GARLAND_LAYOUT_LABELS } from './catalog'
+import { GarlandLayout } from './layouts'
 import type { SignboardTextureOptions } from '../utils/applySignboardUnlitTexture'
 
-/** Расположение гирлянд и спец-освещения под крышей беседки. */
-export enum GarlandLayout {
-  Cross = 'cross',
-  Perimeter = 'perimeter',
-  None = 'none',
-  Ozon = 'ozon',
-  Wildberries = 'wildberries',
-  /** Intro: обе маркетплейс-вывески одновременно. */
-  Marketplaces = 'marketplaces',
-}
+export { GarlandLayout } from './layouts'
+export { GARLAND_LAYOUT_LABELS }
 
 /** Варианты, доступные пользователю во вкладке «Освещение». */
 export const SELECTABLE_GARLAND_LAYOUTS = [
+  GarlandLayout.None,
   GarlandLayout.Cross,
   GarlandLayout.Perimeter,
-  GarlandLayout.None,
 ] as const
-
-export const GARLAND_LAYOUT_LABELS: Record<GarlandLayout, string> = {
-  [GarlandLayout.Cross]: 'Крест накрест',
-  [GarlandLayout.Perimeter]: 'По периметру',
-  [GarlandLayout.None]: 'Без гирлянд',
-  [GarlandLayout.Ozon]: 'Озон',
-  [GarlandLayout.Wildberries]: 'ВБ',
-  [GarlandLayout.Marketplaces]: 'Маркетплейсы',
-}
 
 export const MARKETPLACE_LIGHTING_VARIANTS = ['ozon', 'wildberries'] as const satisfies readonly MarketplaceLightingVariant[]
 

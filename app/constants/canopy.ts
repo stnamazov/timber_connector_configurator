@@ -13,11 +13,6 @@ export const CROSS_SECTION_SIZES: Record<CrossSection, number> = {
   [CrossSection.Square150]: 0.15,
 }
 
-export const CROSS_SECTION_LABELS: Record<CrossSection, string> = {
-  [CrossSection.Square100]: '10 × 10 см',
-  [CrossSection.Square150]: '15 × 15 см',
-}
-
 export const CROSS_SECTIONS = Object.values(CrossSection) as CrossSection[]
 
 /** Edge length of the timber cross-section currently in use. */
@@ -64,22 +59,7 @@ export enum BaseType {
   Perimeter = 'perimeter',
 }
 
-export const BASE_TYPE_LABELS: Record<BaseType, string> = {
-  [BaseType.Slab]: 'Плита',
-  [BaseType.Perimeter]: 'Периметр',
-}
-
 export const BASE_TYPES = Object.values(BaseType) as BaseType[]
-
-export const BASE_TYPE_PREVIEW_IMAGES: Record<BaseType, string> = {
-  [BaseType.Slab]: '/assets/quiz/base-slab.svg',
-  [BaseType.Perimeter]: '/assets/quiz/base-perimeter.svg',
-}
-
-export const CROSS_SECTION_PREVIEW_IMAGES: Record<CrossSection, string> = {
-  [CrossSection.Square100]: '/assets/quiz/timber-100.svg',
-  [CrossSection.Square150]: '/assets/quiz/timber-150.svg',
-}
 
 /**
  * Top-level structure variant.
@@ -181,12 +161,6 @@ export const JOINT_COLORS: Record<JointType, string> = {
   [JointType.ExternalCorner]: JOINT_COLOR,
   [JointType.IntermediateDepth]: JOINT_COLOR,
   [JointType.PillarBase]: JOINT_COLOR,
-}
-
-export const JOINT_LABELS: Record<JointType, string> = {
-  [JointType.ExternalCorner]: 'Внешний угол',
-  [JointType.IntermediateDepth]: 'Промежуточный',
-  [JointType.PillarBase]: 'Основание стойки',
 }
 
 /** Extra clearance added on top of the timber cross-section for the socket. */

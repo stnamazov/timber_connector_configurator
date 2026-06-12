@@ -1,8 +1,7 @@
 import { ConstructionType } from './canopy'
 import type { CanopyConfig } from './canopyConfig'
 import { restoreCanopyConfig } from './canopyConfig'
-import { FurnitureLayout } from './furniture'
-import { GarlandLayout } from './lighting'
+import { FurnitureLayout, GarlandLayout } from './layouts'
 
 /** Интервал смены строки заголовка на главном экране (мс). */
 export const INTRO_SHOWCASE_INTERVAL_MS = 3000
@@ -31,7 +30,7 @@ export const INTRO_SHOWCASE_VARIANTS: IntroShowcaseVariant[] = [
     applyScene(config) {
       config.constructionType = ConstructionType.Canopy
       config.isNight = true
-      config.furnitureLayout = FurnitureLayout.None
+      config.furnitureLayouts = []
     },
   },
   {
@@ -42,7 +41,7 @@ export const INTRO_SHOWCASE_VARIANTS: IntroShowcaseVariant[] = [
       // TODO: ConstructionType.Pergola — отдельная 3D-модель
       config.constructionType = ConstructionType.Canopy
       config.isNight = true
-      config.furnitureLayout = FurnitureLayout.Swing
+      config.furnitureLayouts = [FurnitureLayout.Swing]
     },
   },
   {
@@ -52,7 +51,7 @@ export const INTRO_SHOWCASE_VARIANTS: IntroShowcaseVariant[] = [
     applyScene(config) {
       config.isNight = true
       config.garlandLayout = GarlandLayout.Marketplaces
-      config.furnitureLayout = FurnitureLayout.Test
+      config.furnitureLayouts = [FurnitureLayout.Test]
     },
   },
   {
@@ -61,7 +60,7 @@ export const INTRO_SHOWCASE_VARIANTS: IntroShowcaseVariant[] = [
     scenePresetId: 'day-night',
     applyScene(config) {
       config.isNight = false
-      config.furnitureLayout = FurnitureLayout.Test
+      config.furnitureLayouts = [FurnitureLayout.Test]
     },
   },
 ]

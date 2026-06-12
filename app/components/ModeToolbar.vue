@@ -21,7 +21,7 @@ const crossSection = defineModel<CrossSection>('crossSection', { required: true 
 const constructionType = defineModel<ConstructionType>('constructionType', { required: true })
 const timberColor = defineModel<string>('timberColor', { required: true })
 const garlandLayout = defineModel<GarlandLayout>('garlandLayout', { required: true })
-const furnitureLayout = defineModel<FurnitureLayout>('furnitureLayout', { required: true })
+const furnitureLayouts = defineModel<FurnitureLayout[]>('furnitureLayouts', { required: true })
 
 const equipmentTab = ref<EquipmentTab>('lighting')
 
@@ -85,7 +85,7 @@ function selectEquipmentTab(tab: EquipmentTab) {
     >
       <nav
         v-if="mainView === 'editing'"
-        class="flex gap-1 overflow-x-auto px-3 pt-3"
+        class="ui-scroll-x-hidden flex gap-1 px-3 pt-3"
         aria-label="Параметры конструкции"
       >
         <button
@@ -165,7 +165,7 @@ function selectEquipmentTab(tab: EquipmentTab) {
         class="max-h-[min(38dvh,18rem)] overflow-y-auto px-1 pb-4 pt-1"
         role="tabpanel"
       >
-        <FurniturePanel v-model:furniture-layout="furnitureLayout" />
+        <FurniturePanel v-model:furniture-layouts="furnitureLayouts" />
       </div>
     </div>
   </div>

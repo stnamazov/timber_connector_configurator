@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { OrbitControls } from '@tresjs/cientos'
 import { TresCanvas } from '@tresjs/core'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useAppLoading } from './composables/useAppLoading'
 import { useCanopyConfig } from './composables/useCanopyConfig'
 import { useIntroShowcase } from './composables/useIntroShowcase'
@@ -23,12 +23,15 @@ import {
 import {
   animateOrbitView,
   attachOrbitAnimationCancel,
+  cancelOrbitAnimation,
+  getOrbitDistance,
+  setOrbitDistance,
   tickOrbitAnimation,
 } from './utils/animateOrbitCamera'
 
 type AppPhase = 'intro' | 'quiz' | 'editing'
 
-const { config, dimensions, baseType, crossSection, constructionType, isNight, timberColor, garlandLayout, furnitureLayout } = useCanopyConfig()
+const { config, dimensions, baseType, crossSection, constructionType, isNight, timberColor, garlandLayout, furnitureLayouts } = useCanopyConfig()
 const { percent, isLoading, registerTasks, completeTasks } = useAppLoading()
 
 const appPhase = ref<AppPhase>('intro')
@@ -81,56 +84,38 @@ const orbitDistanceLimits = computed(() => {
   }
 })
 
+const showZoomSlider = computed(() => {
+  if (!orbitZoomEnabled.value)
+    return false
+
+  const { min, max } = orbitDistanceLimits.value
+  return max - min > 1e-3
+})
+
+const orbitDistance = ref(0)
+const isZoomSliderDragging = ref(false)
+
 const orbitPolarAngle = computed(() =>
   isEditing.value ? activeOrbitCamera.value.polar : ORBIT_POLAR_ANGLE,
 )
 
 const modeToolbarRef = ref<HTMLElement>()
-const topbarRef = ref<HTMLElement>()
 
 const orbitRef = ref<{ instance?: any } | null>(null)
 
-function toggleInfoModal() {
+function openInfoModal() {
   if (!showTopBar.value)
     return
-  showInfoModal.value = !showInfoModal.value
+  showInfoModal.value = true
 }
 
 function closeInfoModal() {
   showInfoModal.value = false
 }
 
-function onDocumentMouseDown(event: MouseEvent) {
-  if (!showInfoModal.value)
-    return
-  const target = event.target as Node | null
-  if (!target)
-    return
-  if (modeToolbarRef.value?.contains(target))
-    return
-  if (topbarRef.value?.contains(target))
-    return
-  closeInfoModal()
-}
-
-function onKeyDown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && showInfoModal.value)
-    closeInfoModal()
-}
-
 onMounted(() => {
-  document.addEventListener('mousedown', onDocumentMouseDown)
-  document.addEventListener('keydown', onKeyDown)
-  registerTasks(4)
-  preloadImages(['/assets/icons/night.png', '/assets/icons/day.png'])
-    .then(() => completeTasks(2))
-    .catch(() => completeTasks(2))
+  registerTasks(2)
   document.fonts.ready.then(() => completeTasks(1)).catch(() => completeTasks(1))
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('mousedown', onDocumentMouseDown)
-  document.removeEventListener('keydown', onKeyDown)
 })
 
 function preloadImage(src: string) {
@@ -154,8 +139,10 @@ function onCanvasReady() {
   completeTasks(1)
   nextTick(() => {
     const controls = getOrbitControls()
-    if (controls)
+    if (controls) {
       attachOrbitAnimationCancel(controls)
+      orbitDistance.value = getOrbitDistance(controls)
+    }
     if (isIntroVisible.value)
       applyIntroCamera()
   })
@@ -313,10 +300,51 @@ function onCanvasLoop() {
 
   const isAnimating = tickOrbitAnimation(controls)
 
+  if (!isZoomSliderDragging.value && showZoomSlider.value) {
+    const nextDistance = getOrbitDistance(controls)
+    if (Math.abs(nextDistance - orbitDistance.value) > 0.005)
+      orbitDistance.value = nextDistance
+  }
+
   // OrbitControls autoRotate advances during update().
   if (!isAnimating && isAutoRotating.value && typeof controls.update === 'function')
     controls.update()
 }
+
+function applyZoomDistance(distance: number) {
+  const controls = getOrbitControls()
+  if (!controls)
+    return
+
+  const { min, max } = orbitDistanceLimits.value
+  const clamped = Math.min(max, Math.max(min, distance))
+  setOrbitDistance(controls, clamped)
+  orbitDistance.value = getOrbitDistance(controls)
+}
+
+function onZoomSliderInteractionStart() {
+  isZoomSliderDragging.value = true
+  cancelOrbitAnimation()
+}
+
+function onZoomSliderInteractionEnd() {
+  isZoomSliderDragging.value = false
+}
+
+watch(orbitDistance, (distance) => {
+  if (isZoomSliderDragging.value)
+    applyZoomDistance(distance)
+})
+
+watch(showZoomSlider, (visible) => {
+  if (!visible)
+    return
+  nextTick(() => {
+    const controls = getOrbitControls()
+    if (controls)
+      orbitDistance.value = getOrbitDistance(controls)
+  })
+})
 </script>
 
 <template>
@@ -340,7 +368,7 @@ function onCanvasLoop() {
         :is-night="isNight"
         :timber-color="timberColor"
         :garland-layout="garlandLayout"
-        :furniture-layout="furnitureLayout"
+        :furniture-layouts="furnitureLayouts"
         :scene-mode="sceneMode"
       />
       <OrbitControls
@@ -370,7 +398,6 @@ function onCanvasLoop() {
 
       <header
         v-if="showTopBar"
-        ref="topbarRef"
         class="ui-topbar pointer-events-auto shrink-0"
       >
         <DayNightToggle v-model:is-night="isNight" />
@@ -379,11 +406,20 @@ function onCanvasLoop() {
           :base-type="baseType"
           :cross-section="crossSection"
           :garland-layout="garlandLayout"
-          :furniture-layout="furnitureLayout"
+          :furniture-layouts="furnitureLayouts"
           :active="showInfoModal"
-          @toggle="toggleInfoModal"
+          @toggle="openInfoModal"
         />
       </header>
+
+      <CameraZoomSlider
+        v-if="showZoomSlider"
+        v-model:distance="orbitDistance"
+        :min="orbitDistanceLimits.min"
+        :max="orbitDistanceLimits.max"
+        @interaction-start="onZoomSliderInteractionStart"
+        @interaction-end="onZoomSliderInteractionEnd"
+      />
 
       <section
         v-if="isIntroVisible"
@@ -456,7 +492,7 @@ function onCanvasLoop() {
             v-model:construction-type="constructionType"
             v-model:timber-color="timberColor"
             v-model:garland-layout="garlandLayout"
-            v-model:furniture-layout="furnitureLayout"
+            v-model:furniture-layouts="furnitureLayouts"
           />
         </div>
       </footer>
@@ -468,14 +504,13 @@ function onCanvasLoop() {
           role="dialog"
           aria-modal="true"
           aria-label="Информация и расчет"
-          @click="closeInfoModal"
         >
           <div class="absolute inset-0 bg-white/70 backdrop-blur-[2px]" />
           <div
-            class="ui-floating-panel relative z-[1] max-h-full w-[min(28rem,100%)] overflow-y-auto"
+            class="ui-floating-panel relative z-[1] flex max-h-[min(100dvh-2rem,36rem)] w-[min(28rem,100%)] flex-col overflow-hidden"
             @click.stop
           >
-            <div class="flex items-start justify-between gap-3 px-4 pb-2 pt-3">
+            <div class="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-4 pb-2 pt-3">
               <h2 class="m-0 text-base font-semibold text-slate-900">Информация</h2>
               <button
                 type="button"
@@ -492,7 +527,7 @@ function onCanvasLoop() {
               :base-type="baseType"
               :cross-section="crossSection"
               :garland-layout="garlandLayout"
-              :furniture-layout="furnitureLayout"
+              :furniture-layouts="furnitureLayouts"
             />
           </div>
         </div>

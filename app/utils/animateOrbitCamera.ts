@@ -60,6 +60,42 @@ export function computeOrbitCameraPosition(
   ]
 }
 
+export function getOrbitDistance(controls: any): number {
+  if (!controls?.object || !controls?.target)
+    return 0
+
+  const camera = controls.object.position
+  const target = controls.target
+  return Math.hypot(
+    camera.x - target.x,
+    camera.y - target.y,
+    camera.z - target.z,
+  )
+}
+
+export function setOrbitDistance(controls: any, distance: number) {
+  if (!controls?.object || !controls?.target)
+    return
+
+  const target: [number, number, number] = [
+    controls.target.x,
+    controls.target.y,
+    controls.target.z,
+  ]
+  const azimuth = typeof controls.getAzimuthalAngle === 'function'
+    ? controls.getAzimuthalAngle()
+    : DEFAULT_ORBIT_AZIMUTH
+  const polar = typeof controls.getPolarAngle === 'function'
+    ? controls.getPolarAngle()
+    : ORBIT_POLAR_ANGLE
+
+  const position = computeOrbitCameraPosition(target, distance, azimuth, polar)
+  controls.object.position.set(...position)
+
+  if (typeof controls.update === 'function')
+    controls.update()
+}
+
 function resolveOrbitView(
   controls: any,
   options: OrbitViewOptions,

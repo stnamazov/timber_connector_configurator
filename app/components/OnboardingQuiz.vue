@@ -15,8 +15,15 @@ const emit = defineEmits<{
 
 const totalSteps = ONBOARDING_QUIZ_STEPS.length
 const currentStep = computed(() => ONBOARDING_QUIZ_STEPS[props.stepIndex]!)
+const isGridTextLayout = computed(() => currentStep.value.layout === 'grid-text')
 const isLastStep = computed(() => props.stepIndex >= totalSteps - 1)
 const canGoNext = computed(() => props.selectedOptionId !== null)
+
+function optionButtonClass(optionId: string): string {
+  return props.selectedOptionId === optionId
+    ? 'border-slate-900'
+    : 'border-slate-200 hover:border-slate-400 hover:shadow-sm'
+}
 
 function onSelect(option: QuizStepOption) {
   emit('select', option)
@@ -38,23 +45,46 @@ function onSelect(option: QuizStepOption) {
         </p>
       </div>
 
-      <div class="flex flex-col gap-2">
+      <div
+        v-if="isGridTextLayout"
+        class="grid grid-cols-2 gap-2"
+      >
+        <button
+          v-for="option in currentStep.options"
+          :key="option.id"
+          type="button"
+          class="flex min-h-[5.5rem] flex-col items-center justify-center rounded-xl border bg-white px-2 py-3 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
+          :class="optionButtonClass(option.id)"
+          :aria-pressed="selectedOptionId === option.id"
+          @click="onSelect(option)"
+        >
+          <p class="m-0 text-sm font-semibold text-slate-900">
+            {{ option.title }}
+          </p>
+          <p class="m-0 mt-1 text-[0.6875rem] leading-snug text-slate-600">
+            {{ option.subtitle }}
+          </p>
+        </button>
+      </div>
+
+      <div
+        v-else
+        class="flex flex-col gap-2"
+      >
         <button
           v-for="option in currentStep.options"
           :key="option.id"
           type="button"
           class="group flex items-center gap-3 rounded-xl border bg-white p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40"
-          :class="selectedOptionId === option.id
-            ? 'border-sky-400 shadow-[0_0_0_2px_rgb(56_189_248/0.35)]'
-            : 'border-slate-200 hover:border-sky-300 hover:shadow-sm'"
+          :class="optionButtonClass(option.id)"
           :aria-pressed="selectedOptionId === option.id"
           @click="onSelect(option)"
         >
-          <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100">
+          <div class="ui-catalog-image-frame">
             <img
               :src="option.image"
               :alt="option.title"
-              class="h-11 w-11 object-contain"
+              class="ui-catalog-image"
             >
           </div>
           <div class="min-w-0 flex-1">
@@ -73,7 +103,7 @@ function onSelect(option: QuizStepOption) {
           v-for="(_, index) in totalSteps"
           :key="index"
           class="h-1.5 w-6 rounded-full transition"
-          :class="index === stepIndex ? 'bg-sky-400' : index < stepIndex ? 'bg-sky-200' : 'bg-slate-200'"
+          :class="index === stepIndex ? 'bg-slate-900' : index < stepIndex ? 'bg-slate-400' : 'bg-slate-200'"
         />
       </div>
 

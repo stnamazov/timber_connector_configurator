@@ -2,63 +2,24 @@ import {
   type BaseType,
   computeBom,
   CrossSection,
-  JOINT_LABELS,
   JointType,
   pillarSizeOf,
 } from '../constants/canopy'
-import { FURNITURE_LAYOUT_META, FurnitureLayout } from '../constants/furniture'
-import { GARLAND_CATALOG_IMAGE, GARLAND_PRICE_PER_METER } from '../constants/garland'
-import { GARLAND_LAYOUT_LABELS, GarlandLayout, isMarketplaceGarlandLayout } from '../constants/lighting'
+import {
+  CROSS_SECTION_CATALOG,
+  FURNITURE_CATALOG,
+  GARLAND_LAYOUT_CATALOG,
+  jointUnitPrice,
+  JOINT_CATALOG,
+  TIMBER_PRICE_PER_CUBIC_METER,
+} from '../constants/catalog'
+import { FurnitureLayout } from '../constants/furniture'
+import { GarlandLayout, isMarketplaceGarlandLayout } from '../constants/lighting'
 import { computeCanopyGarlandTotalLength } from './computeGarlandCurve'
 
-export const TIMBER_PRICE_PER_CUBIC_METER = 20_000
 const ROUND_TO = 100
 
-/** Тестовые цены за единицу крепления (₽) по сечению бруса. */
-export const JOINT_UNIT_PRICES: Record<CrossSection, Record<JointType, number>> = {
-  [CrossSection.Square100]: {
-    [JointType.ExternalCorner]: 1200,
-    [JointType.IntermediateDepth]: 900,
-    [JointType.PillarBase]: 500,
-  },
-  [CrossSection.Square150]: {
-    [JointType.ExternalCorner]: 1500,
-    [JointType.IntermediateDepth]: 1150,
-    [JointType.PillarBase]: 650,
-  },
-}
-
-export const JOINT_CATALOG_IMAGES: Record<JointType, string> = {
-  [JointType.ExternalCorner]: '/assets/quiz/timber-100.svg',
-  [JointType.IntermediateDepth]: '/assets/quiz/timber-150.svg',
-  [JointType.PillarBase]: '/assets/quiz/base-slab.svg',
-}
-
-/** Ссылки на маркетплейсы по умолчанию для коннекторов. */
-export const JOINT_DEFAULT_MARKETPLACE_LINKS: Record<JointType, { ozon?: string, wildberries?: string }> = {
-  [JointType.ExternalCorner]: {
-    ozon: 'https://www.ozon.ru/search/?text=коннектор+внешний+угол+брус',
-    wildberries: 'https://www.wildberries.ru/catalog/0/search.aspx?search=коннектор+угол+брус',
-  },
-  [JointType.IntermediateDepth]: {
-    ozon: 'https://www.ozon.ru/search/?text=коннектор+промежуточный+брус',
-    wildberries: 'https://www.wildberries.ru/catalog/0/search.aspx?search=коннектор+промежуточный+брус',
-  },
-  [JointType.PillarBase]: {
-    ozon: 'https://www.ozon.ru/search/?text=коннектор+основание+стойки+брус',
-    wildberries: 'https://www.wildberries.ru/catalog/0/search.aspx?search=коннектор+основание+стойки',
-  },
-}
-
-export const TIMBER_CATALOG_IMAGES: Record<CrossSection, string> = {
-  [CrossSection.Square100]: '/assets/quiz/timber-100.svg',
-  [CrossSection.Square150]: '/assets/quiz/timber-150.svg',
-}
-
-export interface MarketplaceLinks {
-  ozon?: string
-  wildberries?: string
-}
+export type { MarketplaceLinks } from '../constants/catalog'
 
 export type PurchaseQuantityUnit = 'шт' | 'м' | 'м³'
 
@@ -70,7 +31,7 @@ export interface PurchaseLineItem {
   quantityUnit: PurchaseQuantityUnit
   unitPrice: number
   total: number
-  links?: MarketplaceLinks
+  links?: import('../constants/catalog').MarketplaceLinks
 }
 
 export interface CanopyEstimate {
@@ -90,10 +51,6 @@ export function timberVolumeCubicMeters(
   crossSection: CrossSection,
 ): number {
   return lengthMeters * timberCrossSectionSqm(crossSection)
-}
-
-function jointUnitPrice(type: JointType, crossSection: CrossSection): number {
-  return JOINT_UNIT_PRICES[crossSection][type]
 }
 
 function roundPrice(amount: number): number {
@@ -143,7 +100,7 @@ export function computeCanopyEstimate(
   baseType: BaseType,
   crossSection: CrossSection,
   garlandLayout: GarlandLayout = GarlandLayout.None,
-  furnitureLayout: FurnitureLayout = FurnitureLayout.None,
+  furnitureLayouts: FurnitureLayout[] = [],
 ): CanopyEstimate {
   const bom = computeBom(
     width,
@@ -160,24 +117,26 @@ export function computeCanopyEstimate(
     if (count === 0)
       continue
 
+    const catalogItem = JOINT_CATALOG[type]
     const unitPrice = jointUnitPrice(type, crossSection)
     lines.push({
       id: `joint-${type}`,
-      label: JOINT_LABELS[type],
-      image: JOINT_CATALOG_IMAGES[type],
+      label: catalogItem.label,
+      image: catalogItem.image,
       quantity: count,
       quantityUnit: 'шт',
       unitPrice,
       total: count * unitPrice,
-      links: { ...JOINT_DEFAULT_MARKETPLACE_LINKS[type] },
+      links: { ...catalogItem.links },
     })
   }
 
   const timberVolume = timberVolumeCubicMeters(bom.timberLengthMeters, crossSection)
+  const timberCatalog = CROSS_SECTION_CATALOG[crossSection]
   lines.push({
     id: 'timber',
-    label: `Брус ${crossSection === CrossSection.Square100 ? '10×10 см' : '15×15 см'}`,
-    image: TIMBER_CATALOG_IMAGES[crossSection],
+    label: `Брус ${timberCatalog.label}`,
+    image: timberCatalog.image,
     quantity: timberVolume,
     quantityUnit: 'м³',
     unitPrice: TIMBER_PRICE_PER_CUBIC_METER,
@@ -185,6 +144,7 @@ export function computeCanopyEstimate(
   })
 
   if (isGarlandPurchaseLayout(garlandLayout)) {
+    const garlandCatalog = GARLAND_LAYOUT_CATALOG[garlandLayout]
     const garlandLength = computeCanopyGarlandTotalLength(
       width,
       depth,
@@ -193,34 +153,34 @@ export function computeCanopyEstimate(
       garlandLayout,
     )
 
-    if (garlandLength > 0) {
+    if (garlandLength > 0 && garlandCatalog.pricePerMeter != null) {
       lines.push({
         id: `garland-${garlandLayout}`,
-        label: `Гирлянда — ${GARLAND_LAYOUT_LABELS[garlandLayout]}`,
-        image: GARLAND_CATALOG_IMAGE,
+        label: `Гирлянда — ${garlandCatalog.label}`,
+        image: garlandCatalog.image,
         quantity: garlandLength,
         quantityUnit: 'м',
-        unitPrice: GARLAND_PRICE_PER_METER,
-        total: garlandLength * GARLAND_PRICE_PER_METER,
+        unitPrice: garlandCatalog.pricePerMeter,
+        total: garlandLength * garlandCatalog.pricePerMeter,
       })
     }
   }
 
-  if (furnitureLayout !== FurnitureLayout.None) {
-    const meta = FURNITURE_LAYOUT_META[furnitureLayout]
-    if (meta.unitPrice != null) {
+  for (const furnitureLayout of furnitureLayouts) {
+    if (furnitureLayout === FurnitureLayout.None)
+      continue
+
+    const catalogItem = FURNITURE_CATALOG[furnitureLayout]
+    if (catalogItem.unitPrice != null) {
       lines.push({
         id: `furniture-${furnitureLayout}`,
-        label: meta.label,
-        image: meta.image,
+        label: catalogItem.label,
+        image: catalogItem.image,
         quantity: 1,
         quantityUnit: 'шт',
-        unitPrice: meta.unitPrice,
-        total: meta.unitPrice,
-        links: {
-          ozon: meta.ozonUrl,
-          wildberries: meta.wildberriesUrl,
-        },
+        unitPrice: catalogItem.unitPrice,
+        total: catalogItem.unitPrice,
+        links: catalogItem.links ? { ...catalogItem.links } : undefined,
       })
     }
   }
@@ -240,7 +200,7 @@ export function formatCanopyPrice(
   baseType: BaseType,
   crossSection: CrossSection,
   garlandLayout: GarlandLayout = GarlandLayout.None,
-  furnitureLayout: FurnitureLayout = FurnitureLayout.None,
+  furnitureLayouts: FurnitureLayout[] = [],
 ): string {
   return formatMoney(
     computeCanopyEstimate(
@@ -250,7 +210,10 @@ export function formatCanopyPrice(
       baseType,
       crossSection,
       garlandLayout,
-      furnitureLayout,
+      furnitureLayouts,
     ).total,
   )
 }
+
+// Re-export для обратной совместимости
+export { TIMBER_PRICE_PER_CUBIC_METER } from '../constants/catalog'

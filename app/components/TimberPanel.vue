@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import {
-  CROSS_SECTION_LABELS,
-  CROSS_SECTION_PREVIEW_IMAGES,
-  CROSS_SECTIONS,
-  CrossSection,
-} from '../constants/canopy'
+import { CROSS_SECTIONS, CrossSection } from '../constants/canopy'
+import { CROSS_SECTION_CATALOG } from '../constants/catalog'
 
 const crossSection = defineModel<CrossSection>('crossSection', { required: true })
 
 const options = CROSS_SECTIONS.map(section => ({
   value: section,
-  label: CROSS_SECTION_LABELS[section],
+  label: CROSS_SECTION_CATALOG[section].label,
 }))
 </script>
 
@@ -23,9 +19,9 @@ const options = CROSS_SECTIONS.map(section => ({
     >
       <template #visual="{ option }">
         <img
-          :src="CROSS_SECTION_PREVIEW_IMAGES[option.value]"
+          :src="CROSS_SECTION_CATALOG[option.value].image"
           :alt="option.label"
-          class="size-full object-contain p-1"
+          class="ui-catalog-image"
         >
       </template>
     </OptionPicker>

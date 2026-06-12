@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { MoonIcon, SunIcon } from '@heroicons/vue/24/outline'
+
 const isNight = defineModel<boolean>('isNight', { required: true })
 
 function toggle() {
@@ -9,18 +11,15 @@ function toggle() {
 <template>
   <button
     type="button"
-    class="rounded-full overflow-hidden bg-white p-[2px]"
-    :class="{ 'ui-icon-btn-round-active': isNight }"
+    class="ui-icon-btn-round"
     :title="isNight ? 'Ночь' : 'День'"
     :aria-label="isNight ? 'Переключить на день' : 'Переключить на ночь'"
     :aria-pressed="isNight"
     @click="toggle"
   >
-    <img v-if="isNight" src="/assets/icons/night.png" alt="" class="h-10 w-10 rounded-full border" />
-    <img v-else src="/assets/icons/day.png" alt="" class="h-10 w-10 rounded-full border" />
+    <span class="ui-icon-btn-round-inner">
+      <MoonIcon v-if="isNight" class="size-6" aria-hidden="true" />
+      <SunIcon v-else class="size-6" aria-hidden="true" />
+    </span>
   </button>
 </template>
-
-<style scoped>
-
-</style>

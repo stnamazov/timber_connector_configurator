@@ -10,14 +10,12 @@ defineProps<{
 <template>
   <article class="border-b border-slate-100 py-3 last:border-b-0">
     <div class="flex items-start gap-3">
-      <div
-        class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50"
-      >
+      <div class="ui-catalog-image-frame">
         <img
           v-if="item.image"
           :src="item.image"
           :alt="item.label"
-          class="size-11 object-contain"
+          class="ui-catalog-image"
         >
       </div>
 

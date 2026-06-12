@@ -33,7 +33,7 @@ export function useCanopyConfig() {
     isNight: toRef(config, 'isNight'),
     timberColor: toRef(config, 'timberColor'),
     garlandLayout: toRef(config, 'garlandLayout'),
-    furnitureLayout: toRef(config, 'furnitureLayout'),
+    furnitureLayouts: toRef(config, 'furnitureLayouts'),
     MIN_SIZE: MIN_CANOPY_SIZE,
   }
 }
