@@ -37,6 +37,7 @@ const priceLabel = computed(() =>
   <div
     class="ui-glass-pill flex items-center gap-2 pr-4"
     aria-label="Корзина и стоимость"
+    @click="emit('toggle')"
   >
     <button
       type="button"
@@ -45,7 +46,6 @@ const priceLabel = computed(() =>
       aria-label="Корзина"
       :aria-pressed="active"
       title="Корзина"
-      @click="emit('toggle')"
     >
       <span class="ui-icon-btn-round-inner">
         <ShoppingCartIcon class="size-6" aria-hidden="true" />
