@@ -81,16 +81,4 @@ function layoutPreviewClass(layout: GarlandLayout): string {
   border: 2px dashed #94a3b8;
   background: transparent;
 }
-
-.lighting-preview--ozon::before {
-  inset: 24%;
-  background: #005bff;
-  border-radius: 0.25rem;
-}
-
-.lighting-preview--wildberries::before {
-  inset: 24%;
-  background: linear-gradient(90deg, #cb11ab 0%, #481173 100%);
-  border-radius: 0.25rem;
-}
 </style>

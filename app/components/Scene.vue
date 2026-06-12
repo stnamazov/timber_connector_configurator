@@ -261,6 +261,8 @@ onBeforeUnmount(() => {
     <FurnitureKit
       :layout="furnitureLayout"
       :anchors="furnitureAnchors"
+      :width="dimensions.width"
+      :pillar-size="pillarSize"
     />
 
     <TresGroup

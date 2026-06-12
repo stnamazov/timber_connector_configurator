@@ -39,6 +39,7 @@ const isQuizVisible = computed(() => !isLoading.value && appPhase.value === 'qui
 /** Верхняя панель (день/ночь, цена) — в квизе и редакторе. */
 const showTopBar = computed(() => isQuizVisible.value || isEditing.value)
 const { currentVariant: currentIntroVariant } = useIntroShowcase(config, () => isIntroVisible.value)
+const isIntroHeadlineDark = computed(() => currentIntroVariant.value.id === 'day-night')
 const isAutoRotating = computed(() => isIntroVisible.value)
 const sceneMode = computed<AppMode>(() => {
   if (!isEditing.value)
@@ -186,7 +187,7 @@ function applyOrbitView(options: {
 function applyModeCamera(mode: AppMode) {
   const settings = MODE_CAMERA[mode]
   const view = mode === 'lighting'
-    ? lightingModeCameraView(dimensions.height)
+    ? lightingModeCameraView(config.dimensions.height)
     : {
         target: [...settings.target] as [number, number, number],
         position: [...settings.position] as [number, number, number],
@@ -275,7 +276,7 @@ watch(activeMode, (mode) => {
 })
 
 watch(
-  () => dimensions.height,
+  () => config.dimensions.height,
   () => {
     if (!isEditing.value || activeMode.value !== 'lighting')
       return
@@ -284,7 +285,15 @@ watch(
 )
 
 watch(
-  [quizStepIndex, () => config.baseType, () => config.crossSection, appPhase],
+  [
+    quizStepIndex,
+    () => config.dimensions.width,
+    () => config.dimensions.depth,
+    () => config.dimensions.height,
+    () => config.baseType,
+    () => config.crossSection,
+    appPhase,
+  ],
   () => {
     if (appPhase.value !== 'quiz')
       return
@@ -369,6 +378,8 @@ function onCanvasLoop() {
           :dimensions="dimensions"
           :base-type="baseType"
           :cross-section="crossSection"
+          :garland-layout="garlandLayout"
+          :furniture-layout="furnitureLayout"
           :active="showInfoModal"
           @toggle="toggleInfoModal"
         />
@@ -376,11 +387,14 @@ function onCanvasLoop() {
 
       <section
         v-if="isIntroVisible"
-        class="ui-intro-main pointer-events-none min-h-0 flex-1 overflow-hidden"
+        class="ui-intro-main pointer-events-none min-h-0 flex-1 overflow-hidden mt-24 lg:mt-48"
       >
-        <h1 class="ui-intro-title m-0 w-full text-center font-bold uppercase leading-none text-white">
-          <span class="block text-[clamp(1.25rem,4.5vw,2.5rem)] font-normal italic">Подбор комплекта коннекторов</span>
-          <span class="intro-headline-line mt-2 block text-[clamp(1.5rem,6vw,4.5rem)] lg:mt-4">
+        <h1
+          class="ui-intro-title m-0 w-full text-center font-bold uppercase transition-colors duration-500"
+          :class="isIntroHeadlineDark ? 'text-slate-900' : 'text-white'"
+        >
+          <span class="block text-2xl lg:text-[clamp(1.25rem,4.5vw,2.5rem)] font-normal italic">Подбор комплекта коннекторов</span>
+          <span class="intro-headline-line mt-2 block text-3xl lg:text-[clamp(1.5rem,6vw,4.5rem)] lg:mt-6">
             <Transition name="intro-headline" mode="out-in">
               <span
                 :key="currentIntroVariant.id"
@@ -396,12 +410,12 @@ function onCanvasLoop() {
       <footer class="ui-dock shrink-0">
         <div
           v-if="isIntroVisible"
-          class="pointer-events-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
+          class="pointer-events-auto"
         >
-          <div class="mx-auto w-full max-w-md text-center">
-            <div class="rounded-3xl bg-white p-4 sm:p-6">
+          <div class="mx-auto w-full max-w-lg text-center p-4">
+            <div class="rounded-3xl bg-white p-6 lg:mb-36">
               <p class="mb-4 text-sm sm:mb-6 sm:text-base">
-                Спроектируйте беседку или навес за 1 минуту. Система автоматически соберет смету на коннекторы [BRAND], брус и декор с прямыми ссылками на покупку на Ozon/WB
+                Спроектируйте беседку за 1 минуту и получите смету на коннекторы [BRAND], брус и декор с прямыми ссылками на покупку на Ozon/WB
               </p>
               <div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
                 <button
@@ -409,14 +423,14 @@ function onCanvasLoop() {
                   class="rounded-full border border-slate-900 bg-slate-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40 sm:px-8 sm:py-3.5 sm:text-base"
                   @click="beginQuiz"
                 >
-                  🚀 Собрать по шагам
+                  Собрать по шагам
                 </button>
                 <button
                   type="button"
                   class="rounded-full border border-slate-200 bg-white/90 px-6 py-3 text-sm font-semibold text-slate-900 shadow-sm backdrop-blur-sm transition hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40 sm:px-8 sm:py-3.5 sm:text-base"
                   @click="() => enterEditor()"
                 >
-                  🛠️ Сразу в редактор
+                  Сразу в редактор
                 </button>
               </div>
             </div>
@@ -477,6 +491,8 @@ function onCanvasLoop() {
               :dimensions="dimensions"
               :base-type="baseType"
               :cross-section="crossSection"
+              :garland-layout="garlandLayout"
+              :furniture-layout="furnitureLayout"
             />
           </div>
         </div>

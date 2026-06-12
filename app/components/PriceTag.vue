@@ -2,12 +2,16 @@
 import { computed } from 'vue'
 import type { CanopyDimensions } from '../constants/canopyConfig'
 import type { BaseType, CrossSection } from '../constants/canopy'
+import type { FurnitureLayout } from '../constants/furniture'
+import type { GarlandLayout } from '../constants/lighting'
 import { formatCanopyPrice } from '../utils/price'
 
 const props = defineProps<{
   dimensions: CanopyDimensions
   baseType: BaseType
   crossSection: CrossSection
+  garlandLayout: GarlandLayout
+  furnitureLayout: FurnitureLayout
   active: boolean
 }>()
 
@@ -22,6 +26,8 @@ const priceLabel = computed(() =>
     props.dimensions.height,
     props.baseType,
     props.crossSection,
+    props.garlandLayout,
+    props.furnitureLayout,
   ),
 )
 </script>

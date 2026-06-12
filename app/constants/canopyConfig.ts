@@ -40,3 +40,18 @@ export const DEFAULT_CANOPY_CONFIG: CanopyConfig = {
 }
 
 export const MIN_CANOPY_SIZE = 0.1
+
+/** Сбрасывает конфиг к дефолту, сохраняя ссылки на вложенные объекты (dimensions). */
+export function restoreCanopyConfig(
+  config: CanopyConfig,
+  defaults: CanopyConfig = structuredClone(DEFAULT_CANOPY_CONFIG),
+): void {
+  Object.assign(config.dimensions, defaults.dimensions)
+  config.baseType = defaults.baseType
+  config.crossSection = defaults.crossSection
+  config.constructionType = defaults.constructionType
+  config.timberColor = defaults.timberColor
+  config.isNight = defaults.isNight
+  config.garlandLayout = defaults.garlandLayout
+  config.furnitureLayout = defaults.furnitureLayout
+}

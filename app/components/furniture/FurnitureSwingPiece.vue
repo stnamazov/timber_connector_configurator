@@ -1,26 +1,36 @@
 <script setup lang="ts">
-import FurniturePrimitives, { type FurniturePieceSpec } from './FurniturePrimitives.vue'
+import { useGLTF } from '@tresjs/cientos'
+import { watch } from 'vue'
+import { SWING_MODEL_PATH } from '../../constants/furniture'
+import { applySwingBoneRig } from '../../utils/applySwingBoneRig'
 
-defineProps<{
-  /** Y точки крепления к верхним брусьям (верх качелей). */
+const props = defineProps<{
+  /** X центра перекладины крепления. */
+  anchorX: number
+  /** Y точки крепления к верхним брусьям. */
   anchorY: number
+  /** Y пола внутри structure group. */
+  floorY: number
 }>()
 
-/**
- * Локальная система: y = 0 — верхняя точка крепления (потолок конструкции).
- * Все position[1] ≤ 0, верхняя грань балки на y = 0.
- */
-const pieces: FurniturePieceSpec[] = [
-  { position: [0, -0.04, 0], size: [1.4, 0.08, 0.1], color: '#8b6914' },
-  { position: [-0.38, -0.58, 0], size: [0.035, 1.0, 0.035], color: '#4a4a4a' },
-  { position: [0.38, -0.58, 0], size: [0.035, 1.0, 0.035], color: '#4a4a4a' },
-  { position: [0, -1.12, 0], size: [0.55, 0.07, 0.38], color: '#6d8f71' },
-]
+const { state } = useGLTF(SWING_MODEL_PATH)
+
+watch(
+  () => [state.value?.scene, props.anchorY, props.floorY] as const,
+  ([scene, anchorY, floorY]) => {
+    if (!scene || !Number.isFinite(anchorY) || !Number.isFinite(floorY))
+      return
+    applySwingBoneRig(scene, { anchorY, floorY })
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <FurniturePrimitives
-    :anchor-y="anchorY"
-    :pieces="pieces"
-  />
+  <TresGroup :position="[anchorX, anchorY, 0]">
+    <primitive
+      v-if="state?.scene"
+      :object="state.scene"
+    />
+  </TresGroup>
 </template>

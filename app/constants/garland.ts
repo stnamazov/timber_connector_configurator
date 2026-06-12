@@ -27,4 +27,10 @@ export const GARLAND_LIGHT_INTENSITY = 6
 export const GARLAND_LIGHT_DISTANCE = 8
 export const GARLAND_LIGHT_DECAY = 2
 
+/** Цена гирлянды за погонный метр (₽). */
+export const GARLAND_PRICE_PER_METER = 450
+
+/** Превью для сметы. */
+export const GARLAND_CATALOG_IMAGE = '/assets/textures/ozon.webp'
+
 export type GarlandPoint = [number, number, number]

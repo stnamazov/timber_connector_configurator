@@ -3,6 +3,7 @@ import { BufferAttribute, BufferGeometry, CanvasTexture, SRGBColorSpace } from '
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import type { CanopyDimensions } from '../constants/canopyConfig'
 import { BaseType, FOUNDATION_HEIGHT } from '../constants/canopy'
+import { coerceCanopyDimension } from '../utils/canopyDimensions'
 
 const props = defineProps<{
   dimensions: CanopyDimensions
@@ -15,9 +16,11 @@ const EXT = 0.25
 const ARROW = 0.12
 
 const baseY = computed(() => (props.baseType === BaseType.Slab ? FOUNDATION_HEIGHT : 0))
-const halfW = computed(() => props.dimensions.width / 2)
-const halfD = computed(() => props.dimensions.depth / 2)
-const height = computed(() => props.dimensions.height)
+const width = computed(() => coerceCanopyDimension(props.dimensions.width, 2.5))
+const depth = computed(() => coerceCanopyDimension(props.dimensions.depth, 2.5))
+const height = computed(() => coerceCanopyDimension(props.dimensions.height, 2.5))
+const halfW = computed(() => width.value / 2)
+const halfD = computed(() => depth.value / 2)
 
 function pushSegment(out: number[], a: [number, number, number], b: [number, number, number]) {
   out.push(a[0], a[1], a[2], b[0], b[1], b[2])
@@ -84,19 +87,19 @@ interface LabelSpec {
 const labels = computed<LabelSpec[]>(() => [
   {
     key: 'width',
-    text: `${props.dimensions.width.toFixed(2)} м`,
+    text: `${width.value.toFixed(2)} м`,
     position: [0, baseY.value + 0.05, halfD.value + OFFSET + 0.15],
     scale: 0.55,
   },
   {
     key: 'depth',
-    text: `${props.dimensions.depth.toFixed(2)} м`,
+    text: `${depth.value.toFixed(2)} м`,
     position: [halfW.value + OFFSET + 0.15, baseY.value + 0.05, 0],
     scale: 0.55,
   },
   {
     key: 'height',
-    text: `${props.dimensions.height.toFixed(2)} м`,
+    text: `${height.value.toFixed(2)} м`,
     position: [halfW.value + OFFSET + EXT + 0.2, baseY.value + height.value / 2, halfD.value],
     scale: 0.55,
   },

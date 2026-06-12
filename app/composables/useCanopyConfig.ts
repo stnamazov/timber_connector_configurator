@@ -5,15 +5,13 @@ import {
   type CanopyConfig,
   type CanopyDimensions,
 } from '../constants/canopyConfig'
-
-function clampSize(value: number): number {
-  return Math.max(MIN_CANOPY_SIZE, Number.isFinite(value) ? value : MIN_CANOPY_SIZE)
-}
+import { coerceCanopyDimensions } from '../utils/canopyDimensions'
 
 function clampDimensions(dimensions: CanopyDimensions) {
-  dimensions.width = clampSize(dimensions.width)
-  dimensions.height = clampSize(dimensions.height)
-  dimensions.depth = clampSize(dimensions.depth)
+  const clamped = coerceCanopyDimensions(dimensions, DEFAULT_CANOPY_CONFIG.dimensions)
+  dimensions.width = clamped.width
+  dimensions.height = clamped.height
+  dimensions.depth = clamped.depth
 }
 
 const config = reactive<CanopyConfig>(structuredClone(DEFAULT_CANOPY_CONFIG))
@@ -28,7 +26,7 @@ watch(
 export function useCanopyConfig() {
   return {
     config,
-    dimensions: config.dimensions,
+    dimensions: toRef(config, 'dimensions'),
     baseType: toRef(config, 'baseType'),
     crossSection: toRef(config, 'crossSection'),
     constructionType: toRef(config, 'constructionType'),

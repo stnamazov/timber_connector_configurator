@@ -26,9 +26,17 @@ function onSelect(option: QuizStepOption) {
 <template>
   <div class="pointer-events-auto w-full p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
     <div class="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur-sm">
-      <h3 class="m-0 mb-3 text-sm font-semibold text-slate-900">
-        {{ currentStep.question }}
-      </h3>
+      <div class="mb-3">
+        <h3 class="m-0 text-sm font-semibold text-slate-900">
+          {{ currentStep.question }}
+        </h3>
+        <p
+          v-if="currentStep.hint"
+          class="m-0 mt-1 text-xs leading-snug text-slate-500"
+        >
+          {{ currentStep.hint }}
+        </p>
+      </div>
 
       <div class="flex flex-col gap-2">
         <button

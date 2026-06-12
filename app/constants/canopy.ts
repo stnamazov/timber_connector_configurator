@@ -47,7 +47,7 @@ export const TIMBER_SWATCHES: TimberSwatch[] = [
 ]
 
 /** Max center-to-center distance between adjacent pillars along an axis (meters). */
-export const MAX_PILLAR_SPACING = 2.5
+export const MAX_PILLAR_SPACING = 3
 
 /** Foundation slab parameters. */
 export const FOUNDATION_MARGIN = 0.5

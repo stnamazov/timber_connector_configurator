@@ -1,6 +1,6 @@
 import { ConstructionType } from './canopy'
 import type { CanopyConfig } from './canopyConfig'
-import { DEFAULT_CANOPY_CONFIG } from './canopyConfig'
+import { restoreCanopyConfig } from './canopyConfig'
 import { FurnitureLayout } from './furniture'
 import { GarlandLayout } from './lighting'
 
@@ -20,7 +20,7 @@ export interface IntroShowcaseVariant {
 }
 
 export function restoreIntroShowcaseConfig(config: CanopyConfig) {
-  Object.assign(config, structuredClone(DEFAULT_CANOPY_CONFIG))
+  restoreCanopyConfig(config)
 }
 
 export const INTRO_SHOWCASE_VARIANTS: IntroShowcaseVariant[] = [

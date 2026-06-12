@@ -17,8 +17,6 @@ export const SELECTABLE_GARLAND_LAYOUTS = [
   GarlandLayout.Cross,
   GarlandLayout.Perimeter,
   GarlandLayout.None,
-  GarlandLayout.Ozon,
-  GarlandLayout.Wildberries,
 ] as const
 
 export const GARLAND_LAYOUT_LABELS: Record<GarlandLayout, string> = {

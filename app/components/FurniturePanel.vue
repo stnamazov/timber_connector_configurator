@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import {
-  FURNITURE_LAYOUTS,
+  SELECTABLE_FURNITURE_LAYOUTS,
   FURNITURE_LAYOUT_LABELS,
   FurnitureLayout,
 } from '../constants/furniture'
 
 const furnitureLayout = defineModel<FurnitureLayout>('furnitureLayout', { required: true })
 
-const options = FURNITURE_LAYOUTS.map(layout => ({
+const options = SELECTABLE_FURNITURE_LAYOUTS.map(layout => ({
   value: layout,
   label: FURNITURE_LAYOUT_LABELS[layout],
 }))
@@ -66,19 +66,6 @@ function furniturePreviewClass(layout: FurnitureLayout): string {
   justify-content: center;
   font-size: 1.25rem;
   color: #94a3b8;
-}
-
-.furniture-preview--test::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 28%;
-  width: 42%;
-  height: 38%;
-  transform: translateX(-50%);
-  border: 2px solid #64748b;
-  border-radius: 0.25rem;
-  background: #e2e8f0;
 }
 
 .furniture-preview--swing::after {

@@ -3,7 +3,14 @@ import {
   topBeamCenterY,
 } from '../constants/canopy'
 import type { GarlandPoint } from '../constants/garland'
-import { GARLAND_CROSS_SECOND_SAG, GARLAND_SAG } from '../constants/garland'
+import {
+  GARLAND_BULB_DROP,
+  GARLAND_BULB_SPACING,
+  GARLAND_CROSS_SECOND_SAG,
+  GARLAND_LIGHT_COUNT,
+  GARLAND_SAG,
+  GARLAND_WIRE_SEGMENTS,
+} from '../constants/garland'
 import { GarlandLayout } from '../constants/lighting'
 
 export interface GarlandSpec {
@@ -143,4 +150,44 @@ export function computeCanopyGarlandSpecs(
     { start: [xOffset, anchorY, zBack], end: [-xOffset, anchorY, zBack] },
     { start: [-xOffset, anchorY, zBack], end: [-xOffset, anchorY, zFront] },
   ]
+}
+
+function wirePathLength(points: GarlandPoint[]): number {
+  let length = 0
+  for (let index = 1; index < points.length; index++) {
+    const prev = points[index - 1]!
+    const next = points[index]!
+    length += Math.hypot(
+      next[0] - prev[0],
+      next[1] - prev[1],
+      next[2] - prev[2],
+    )
+  }
+  return length
+}
+
+const DEFAULT_GARLAND_LAYOUT_OPTIONS: GarlandLayoutOptions = {
+  sag: GARLAND_SAG,
+  wireSegments: GARLAND_WIRE_SEGMENTS,
+  bulbSpacing: GARLAND_BULB_SPACING,
+  bulbDrop: GARLAND_BULB_DROP,
+  lightCount: GARLAND_LIGHT_COUNT,
+}
+
+/** Суммарная длина провода гирлянд (м) с учётом провисания. */
+export function computeCanopyGarlandTotalLength(
+  width: number,
+  depth: number,
+  height: number,
+  pillarSize: number,
+  layout: GarlandLayout,
+): number {
+  const specs = computeCanopyGarlandSpecs(width, depth, height, pillarSize, layout)
+  return specs.reduce((sum, spec) => {
+    const wire = buildGarlandLayout(spec.start, spec.end, {
+      ...DEFAULT_GARLAND_LAYOUT_OPTIONS,
+      sag: spec.sag ?? GARLAND_SAG,
+    })
+    return sum + wirePathLength(wire.wirePoints)
+  }, 0)
 }
