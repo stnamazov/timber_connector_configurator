@@ -262,6 +262,7 @@ onBeforeUnmount(() => {
       :layouts="furnitureLayouts"
       :anchors="furnitureAnchors"
       :width="dimensions.width"
+      :depth="dimensions.depth"
       :pillar-size="pillarSize"
     />
 

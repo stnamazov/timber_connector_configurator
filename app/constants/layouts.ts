@@ -15,5 +15,5 @@ export enum FurnitureLayout {
   None = 'none',
   Test = 'test',
   Swing = 'swing',
-  GardenSet1 = 'garden-set-1',
+  Loft = 'loft',
 }

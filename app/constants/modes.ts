@@ -13,7 +13,7 @@ export type AppMode = 'overview' | 'foundation' | 'lighting' | 'furniture'
 /** Верхний переключатель редактора. */
 export type MainView = 'overview' | 'editing' | 'equipment'
 
-export type FoundationTab = 'dimensions' | 'base' | 'timber' | 'color' | 'construction'
+export type FoundationTab = 'dimensions' | 'base' | 'timber' | 'color'
 
 export type EquipmentTab = 'lighting' | 'furniture'
 
@@ -28,7 +28,6 @@ export const EDITING_TABS: { id: FoundationTab, label: string }[] = [
   { id: 'base', label: 'Основание' },
   { id: 'timber', label: 'Брус' },
   { id: 'color', label: 'Цвет' },
-  { id: 'construction', label: 'Конструкция' },
 ]
 
 export const EQUIPMENT_TABS: { id: EquipmentTab, label: string }[] = [

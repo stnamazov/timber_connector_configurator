@@ -13,7 +13,6 @@ const props = defineProps<{
 const DIM_COLOR = '#334155'
 const OFFSET = 0.45
 const EXT = 0.25
-const ARROW = 0.12
 
 const baseY = computed(() => (props.baseType === BaseType.Slab ? FOUNDATION_HEIGHT : 0))
 const width = computed(() => coerceCanopyDimension(props.dimensions.width, 2.5))
@@ -24,26 +23,6 @@ const halfD = computed(() => depth.value / 2)
 
 function pushSegment(out: number[], a: [number, number, number], b: [number, number, number]) {
   out.push(a[0], a[1], a[2], b[0], b[1], b[2])
-}
-
-function pushArrow(out: number[], tip: [number, number, number], dir: [number, number, number]) {
-  const [dx, dy, dz] = dir
-  const len = Math.hypot(dx, dy, dz) || 1
-  const ux = dx / len
-  const uy = dy / len
-  const uz = dz / len
-  const sideA: [number, number, number] = [
-    tip[0] - ux * ARROW + uz * ARROW * 0.6,
-    tip[1] - uy * ARROW - ux * ARROW * 0.6,
-    tip[2] - uz * ARROW + ux * ARROW * 0.6,
-  ]
-  const sideB: [number, number, number] = [
-    tip[0] - ux * ARROW - uz * ARROW * 0.6,
-    tip[1] - uy * ARROW + ux * ARROW * 0.6,
-    tip[2] - uz * ARROW - ux * ARROW * 0.6,
-  ]
-  pushSegment(out, sideA, tip)
-  pushSegment(out, sideB, tip)
 }
 
 const linePositions = computed(() => {
@@ -57,22 +36,16 @@ const linePositions = computed(() => {
   pushSegment(out, [-halfW.value, y, halfD.value], [-halfW.value, y, zDim])
   pushSegment(out, [halfW.value, y, halfD.value], [halfW.value, y, zDim])
   pushSegment(out, [-halfW.value, y, zDim], [halfW.value, y, zDim])
-  pushArrow(out, [-halfW.value, y, zDim], [1, 0, 0])
-  pushArrow(out, [halfW.value, y, zDim], [-1, 0, 0])
 
   // Depth (Z)
   pushSegment(out, [halfW.value, y, -halfD.value], [xDim, y, -halfD.value])
   pushSegment(out, [halfW.value, y, halfD.value], [xDim, y, halfD.value])
   pushSegment(out, [xDim, y, -halfD.value], [xDim, y, halfD.value])
-  pushArrow(out, [xDim, y, -halfD.value], [0, 0, 1])
-  pushArrow(out, [xDim, y, halfD.value], [0, 0, -1])
 
   // Height (Y)
   pushSegment(out, [halfW.value, baseY.value, halfD.value], [xDim + EXT, baseY.value, halfD.value])
   pushSegment(out, [halfW.value, topY, halfD.value], [xDim + EXT, topY, halfD.value])
   pushSegment(out, [xDim + EXT, baseY.value, halfD.value], [xDim + EXT, topY, halfD.value])
-  pushArrow(out, [xDim + EXT, baseY.value, halfD.value], [0, 1, 0])
-  pushArrow(out, [xDim + EXT, topY, halfD.value], [0, -1, 0])
 
   return new Float32Array(out)
 })
@@ -81,27 +54,30 @@ interface LabelSpec {
   key: string
   text: string
   position: [number, number, number]
-  scale: number
 }
+
+interface LabelAsset {
+  texture: CanvasTexture
+  scale: [number, number, number]
+}
+
+const LABEL_WORLD_HEIGHT = 0.22
 
 const labels = computed<LabelSpec[]>(() => [
   {
     key: 'width',
     text: `${width.value.toFixed(2)} м`,
     position: [0, baseY.value + 0.05, halfD.value + OFFSET + 0.15],
-    scale: 0.55,
   },
   {
     key: 'depth',
     text: `${depth.value.toFixed(2)} м`,
     position: [halfW.value + OFFSET + 0.15, baseY.value + 0.05, 0],
-    scale: 0.55,
   },
   {
     key: 'height',
     text: `${height.value.toFixed(2)} м`,
     position: [halfW.value + OFFSET + EXT + 0.2, baseY.value + height.value / 2, halfD.value],
-    scale: 0.55,
   },
 ])
 
@@ -118,7 +94,7 @@ onBeforeUnmount(() => {
   lineGeometry.value?.dispose()
 })
 
-function createLabelTexture(text: string) {
+function createLabelTexture(text: string): LabelAsset | null {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   if (!ctx)
@@ -129,15 +105,19 @@ function createLabelTexture(text: string) {
   const metrics = ctx.measureText(text)
   const padX = 14
   const padY = 10
+  const radius = 10
   canvas.width = Math.ceil(metrics.width + padX * 2)
-  canvas.height = 48
+  canvas.height = Math.ceil(32 + padY * 2)
 
   ctx.font = font
   ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.strokeStyle = '#cbd5e1'
   ctx.lineWidth = 2
-  ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2)
+
+  ctx.beginPath()
+  ctx.roundRect(1, 1, canvas.width - 2, canvas.height - 2, radius)
+  ctx.fill()
+  ctx.stroke()
 
   ctx.fillStyle = '#0f172a'
   ctx.textBaseline = 'middle'
@@ -146,30 +126,31 @@ function createLabelTexture(text: string) {
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   texture.needsUpdate = true
-  return texture
+
+  const aspect = canvas.width / canvas.height
+  return {
+    texture,
+    scale: [LABEL_WORLD_HEIGHT * aspect, LABEL_WORLD_HEIGHT, 1],
+  }
 }
 
-const labelTextures = shallowRef<Map<string, CanvasTexture>>(new Map())
+const labelAssets = shallowRef<Map<string, LabelAsset>>(new Map())
 
 watch(labels, (next) => {
-  const prev = labelTextures.value
-  const map = new Map<string, CanvasTexture>()
+  const prev = labelAssets.value
+  const map = new Map<string, LabelAsset>()
   for (const label of next) {
-    const existing = prev.get(label.key)
-    if (existing) {
-      existing.dispose()
-    }
-    const texture = createLabelTexture(label.text)
-    if (texture)
-      map.set(label.key, texture)
+    const asset = createLabelTexture(label.text)
+    if (asset)
+      map.set(label.key, asset)
   }
-  prev.forEach(tex => tex.dispose())
-  labelTextures.value = map
+  prev.forEach(asset => asset.texture.dispose())
+  labelAssets.value = map
 }, { immediate: true, deep: true })
 
 onBeforeUnmount(() => {
-  labelTextures.value.forEach(tex => tex.dispose())
-  labelTextures.value.clear()
+  labelAssets.value.forEach(asset => asset.texture.dispose())
+  labelAssets.value.clear()
 })
 </script>
 
@@ -188,11 +169,11 @@ onBeforeUnmount(() => {
       v-for="label in labels"
       :key="label.key"
       :position="label.position"
-      :scale="[label.scale, label.scale * 0.28, 1]"
+      :scale="labelAssets.get(label.key)?.scale ?? [1, 1, 1]"
     >
       <TresSpriteMaterial
-        v-if="labelTextures.get(label.key)"
-        :map="labelTextures.get(label.key)"
+        v-if="labelAssets.get(label.key)"
+        :map="labelAssets.get(label.key)!.texture"
         :transparent="true"
         :depth-test="false"
         :size-attenuation="true"

@@ -24,6 +24,7 @@ const fields = [
 const drafts = reactive<Partial<Record<keyof CanopyDimensions, string>>>({})
 
 let repeatTimer: ReturnType<typeof setInterval> | null = null
+let activePointerId: number | null = null
 
 function inputValue(key: keyof CanopyDimensions): string {
   if (drafts[key] !== undefined)
@@ -71,14 +72,30 @@ function stopRepeat() {
     clearInterval(repeatTimer)
     repeatTimer = null
   }
-  window.removeEventListener('pointerup', stopRepeat)
-  window.removeEventListener('pointercancel', stopRepeat)
+  activePointerId = null
+  window.removeEventListener('pointerup', onWindowPointerEnd)
+  window.removeEventListener('pointercancel', onWindowPointerEnd)
 }
 
-function startRepeat(key: keyof CanopyDimensions, delta: number) {
+function onWindowPointerEnd(event: PointerEvent) {
+  if (activePointerId == null || event.pointerId !== activePointerId)
+    return
   stopRepeat()
+}
+
+function startRepeat(
+  key: keyof CanopyDimensions,
+  delta: number,
+  pointerId: number,
+) {
+  stopRepeat()
+  activePointerId = pointerId
 
   const tick = () => {
+    if (activePointerId == null) {
+      stopRepeat()
+      return
+    }
     if (delta < 0 && !canDecrease(key)) {
       stopRepeat()
       return
@@ -92,16 +109,33 @@ function startRepeat(key: keyof CanopyDimensions, delta: number) {
 
   tick()
   repeatTimer = setInterval(tick, REPEAT_INTERVAL_MS)
-  window.addEventListener('pointerup', stopRepeat)
-  window.addEventListener('pointercancel', stopRepeat)
 }
 
-function onStepPointerDown(key: keyof CanopyDimensions, delta: number) {
+function onStepPointerDown(
+  event: PointerEvent,
+  key: keyof CanopyDimensions,
+  delta: number,
+) {
+  if (event.button !== 0)
+    return
   if (delta < 0 && !canDecrease(key))
     return
   if (delta > 0 && !canIncrease(key))
     return
-  startRepeat(key, delta)
+
+  const button = event.currentTarget as HTMLButtonElement
+  button.setPointerCapture(event.pointerId)
+  startRepeat(key, delta, event.pointerId)
+  window.addEventListener('pointerup', onWindowPointerEnd)
+  window.addEventListener('pointercancel', onWindowPointerEnd)
+}
+
+function onStepPointerUp(event: PointerEvent) {
+  const button = event.currentTarget as HTMLButtonElement
+  if (button.hasPointerCapture(event.pointerId))
+    button.releasePointerCapture(event.pointerId)
+  if (activePointerId === event.pointerId)
+    stopRepeat()
 }
 
 onBeforeUnmount(stopRepeat)
@@ -125,8 +159,9 @@ onBeforeUnmount(stopRepeat)
             class="ui-dimension-step"
             :disabled="!canDecrease(field.key)"
             :aria-label="`Уменьшить ${field.label}`"
-            @pointerdown.prevent="onStepPointerDown(field.key, -DIMENSION_STEP)"
-            @pointerleave="stopRepeat"
+            @pointerdown.prevent="onStepPointerDown($event, field.key, -DIMENSION_STEP)"
+            @pointerup="onStepPointerUp"
+            @pointercancel="onStepPointerUp"
           >
             <MinusIcon class="size-4" aria-hidden="true" />
           </button>
@@ -145,8 +180,9 @@ onBeforeUnmount(stopRepeat)
             class="ui-dimension-step"
             :disabled="!canIncrease(field.key)"
             :aria-label="`Увеличить ${field.label}`"
-            @pointerdown.prevent="onStepPointerDown(field.key, DIMENSION_STEP)"
-            @pointerleave="stopRepeat"
+            @pointerdown.prevent="onStepPointerDown($event, field.key, DIMENSION_STEP)"
+            @pointerup="onStepPointerUp"
+            @pointercancel="onStepPointerUp"
           >
             <PlusIcon class="size-4" aria-hidden="true" />
           </button>

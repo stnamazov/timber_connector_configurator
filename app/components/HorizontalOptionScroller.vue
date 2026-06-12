@@ -78,7 +78,9 @@ onBeforeUnmount(() => {
       :aria-label="props.ariaLabel"
       role="listbox"
     >
-      <slot />
+      <div class="ui-scroll-x-center-track gap-2.5 px-0.5 py-1">
+        <slot />
+      </div>
     </div>
 
     <button

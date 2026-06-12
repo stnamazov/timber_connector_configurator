@@ -26,21 +26,18 @@ export const FURNITURE_LAYOUTS = [
   FurnitureLayout.None,
   FurnitureLayout.Test,
   FurnitureLayout.Swing,
-  FurnitureLayout.GardenSet1,
+  FurnitureLayout.Loft,
 ] as const
 
 /** Варианты, доступные пользователю во вкладке «Мебель». */
 export const SELECTABLE_FURNITURE_LAYOUTS = [
   FurnitureLayout.None,
   FurnitureLayout.Swing,
-  FurnitureLayout.GardenSet1,
+  FurnitureLayout.Loft,
 ] as const
 
 /** Цвет картонных коробок (intro / тестовая мебель). */
 export const CARDBOARD_BOX_COLOR = '#c9a66b'
-
-/** Цвет тестового куба комплекта садовой мебели. */
-export const GARDEN_SET_CUBE_COLOR = '#8b7355'
 
 export const FURNITURE_LAYOUT_META: Record<FurnitureLayout, FurnitureLayoutMeta> = {
   [FurnitureLayout.None]: {
@@ -62,13 +59,13 @@ export const FURNITURE_LAYOUT_META: Record<FurnitureLayout, FurnitureLayoutMeta>
     ozonUrl: FURNITURE_CATALOG[FurnitureLayout.Swing].links?.ozon,
     wildberriesUrl: FURNITURE_CATALOG[FurnitureLayout.Swing].links?.wildberries,
   },
-  [FurnitureLayout.GardenSet1]: {
-    label: FURNITURE_CATALOG[FurnitureLayout.GardenSet1].label,
+  [FurnitureLayout.Loft]: {
+    label: FURNITURE_CATALOG[FurnitureLayout.Loft].label,
     attachment: FurnitureAttachment.Floor,
-    unitPrice: FURNITURE_CATALOG[FurnitureLayout.GardenSet1].unitPrice,
-    image: FURNITURE_CATALOG[FurnitureLayout.GardenSet1].image,
-    ozonUrl: FURNITURE_CATALOG[FurnitureLayout.GardenSet1].links?.ozon,
-    wildberriesUrl: FURNITURE_CATALOG[FurnitureLayout.GardenSet1].links?.wildberries,
+    unitPrice: FURNITURE_CATALOG[FurnitureLayout.Loft].unitPrice,
+    image: FURNITURE_CATALOG[FurnitureLayout.Loft].image,
+    ozonUrl: FURNITURE_CATALOG[FurnitureLayout.Loft].links?.ozon,
+    wildberriesUrl: FURNITURE_CATALOG[FurnitureLayout.Loft].links?.wildberries,
   },
 }
 
@@ -99,6 +96,7 @@ export function toggleFurnitureLayout(
 }
 
 export const SWING_MODEL_PATH = '/assets/models/swing.glb'
+export const LOFT_MODEL_PATH = '/assets/models/loft.glb'
 
 export const SWING_BONE_TOP_NAME = 'Bone_Top'
 export const SWING_BONE_BOTTOM_NAME = 'Bone_Bottom'
@@ -137,9 +135,9 @@ export function furnitureAnchorY(
   return attachment === FurnitureAttachment.Floor ? anchors.floor : anchors.ceiling
 }
 
-/** X центра боковой горизонтальной перекладины (бруса по глубине) — левый край по ширине. */
-export function computeSwingAnchorX(width: number, pillarSize: number): number {
-  return -(width / 2 - pillarSize / 2)
+/** Z центра боковой горизонтальной перекладины — задний край по глубине. */
+export function computeSwingAnchorZ(depth: number, pillarSize: number): number {
+  return -(depth / 2 - pillarSize / 2)
 }
 
 /** Y верхней точки крепления качелей (ниже общей ceiling-точки на полсечения бруса). */

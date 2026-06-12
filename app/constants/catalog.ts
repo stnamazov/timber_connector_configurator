@@ -203,13 +203,13 @@ export const FURNITURE_CATALOG: Record<FurnitureLayout, FurnitureCatalogItem> = 
       wildberries: 'https://www.wildberries.ru/catalog/0/search.aspx?search=качели+садовые',
     },
   },
-  [FurnitureLayout.GardenSet1]: {
-    label: 'Комплект садовой мебели №1',
+  [FurnitureLayout.Loft]: {
+    label: 'Комплект мебели Лофт',
     image: '/assets/images/mebel1.png',
-    unitPrice: 24_500,
+    unitPrice: 28_900,
     links: {
-      ozon: 'https://www.ozon.ru/search/?text=комплект+садовой+мебели',
-      wildberries: 'https://www.wildberries.ru/catalog/0/search.aspx?search=комплект+садовой+мебели',
+      ozon: 'https://www.ozon.ru/search/?text=комплект+мебели+лофт',
+      wildberries: 'https://www.wildberries.ru/catalog/0/search.aspx?search=комплект+мебели+лофт',
     },
   },
 }

@@ -2,21 +2,23 @@
 import { computed } from 'vue'
 import {
   FurnitureLayout,
-  computeSwingAnchorX,
   computeSwingAnchorY,
+  computeSwingAnchorZ,
   furnitureAnchorY,
   isPlaceableFurnitureLayout,
   type FurnitureAnchors,
 } from '../../constants/furniture'
-import FurnitureGardenSetPiece from './FurnitureGardenSetPiece.vue'
+import FurnitureLoftPiece from './FurnitureLoftPiece.vue'
 import FurnitureSwingPiece from './FurnitureSwingPiece.vue'
 import FurnitureTestPiece from './FurnitureTestPiece.vue'
 
 const props = defineProps<{
   layouts: FurnitureLayout[]
   anchors: FurnitureAnchors
-  /** Ширина конструкции (м) — для позиции качелей. */
+  /** Ширина конструкции (м). */
   width: number
+  /** Глубина конструкции (м) — для позиции качелей. */
+  depth: number
   /** Сечение стойки (м). */
   pillarSize: number
 }>()
@@ -25,8 +27,8 @@ const activeLayouts = computed(() =>
   props.layouts.filter(isPlaceableFurnitureLayout),
 )
 
-const swingAnchorX = computed(() =>
-  computeSwingAnchorX(props.width, props.pillarSize),
+const swingAnchorZ = computed(() =>
+  computeSwingAnchorZ(props.depth, props.pillarSize),
 )
 
 const swingAnchorY = computed(() =>
@@ -47,13 +49,13 @@ function anchorYFor(layout: Exclude<FurnitureLayout, FurnitureLayout.None>) {
       v-if="layout === FurnitureLayout.Test && anchorYFor(layout) != null"
       :anchor-y="anchorYFor(layout)!"
     />
-    <FurnitureGardenSetPiece
-      v-else-if="layout === FurnitureLayout.GardenSet1 && anchorYFor(layout) != null"
-      :anchor-y="anchorYFor(layout)!"
+    <FurnitureLoftPiece
+      v-else-if="layout === FurnitureLayout.Loft"
+      :floor-y="anchors.floor"
     />
     <FurnitureSwingPiece
       v-else-if="layout === FurnitureLayout.Swing && anchorYFor(layout) != null"
-      :anchor-x="swingAnchorX"
+      :anchor-z="swingAnchorZ"
       :anchor-y="swingAnchorY"
       :floor-y="anchors.floor"
     />

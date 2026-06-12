@@ -489,7 +489,6 @@ watch(showZoomSlider, (visible) => {
             v-model:dimensions="dimensions"
             v-model:base-type="baseType"
             v-model:cross-section="crossSection"
-            v-model:construction-type="constructionType"
             v-model:timber-color="timberColor"
             v-model:garland-layout="garlandLayout"
             v-model:furniture-layouts="furnitureLayouts"
